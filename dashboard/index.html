@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamView Analytics — Estrategia y Curaduría de Contenidos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        canvas: '#0B0D12',
+                        surface: '#131720',
+                        surfaceHover: '#1A202C',
+                        borderSubtle: '#222938',
+                        brandRed: '#E50914',
+                        emeraldAccent: '#10B981',
+                        cyanAccent: '#06B6D4',
+                        amberAccent: '#F59E0B',
+                        violetAccent: '#8B5CF6'
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <!-- Catálogo limpio generado por notebooks/01_limpieza.ipynb -->
+    <script src="data/catalogo.js"></script>
+    <style>
+        body {
+            background-color: #0B0D12;
+            color: #E2E8F0;
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #0B0D12; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #2D3748; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #E50914; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col custom-scrollbar">
+
+    <!-- HEADER Y NAVEGACIÓN POR PESTAÑAS -->
+    <header class="bg-canvas/95 border-b border-borderSubtle sticky top-0 z-40 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between min-h-[4rem] py-2 gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-2.5 h-7 bg-brandRed rounded-sm"></div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-black text-lg tracking-wider text-white">STREAMVIEW</span>
+                        <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-brandRed/15 text-brandRed border border-brandRed/30">
+                            Catálogo y Curaduría
+                        </span>
+                    </div>
+                </div>
+
+                <nav class="flex flex-wrap items-center gap-1 bg-surface p-1 rounded-xl border border-borderSubtle" id="navigationTabs">
+                    <button onclick="switchTab('exec')" id="tab-exec" class="nav-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-brandRed text-white flex items-center gap-1.5">
+                        <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Resumen Ejecutivo
+                    </button>
+                    <button onclick="switchTab('portfolio')" id="tab-portfolio" class="nav-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-300 hover:text-white hover:bg-surfaceHover flex items-center gap-1.5">
+                        <i data-lucide="layers" class="w-3.5 h-3.5"></i> Estrategia y Portafolio
+                    </button>
+                    <button onclick="switchTab('quality')" id="tab-quality" class="nav-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-300 hover:text-white hover:bg-surfaceHover flex items-center gap-1.5">
+                        <i data-lucide="star" class="w-3.5 h-3.5"></i> Calidad e Impacto
+                    </button>
+                    <button onclick="switchTab('curation')" id="tab-curation" class="nav-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-300 hover:text-white hover:bg-surfaceHover flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Curaduría y Promoción
+                    </button>
+                </nav>
+
+                <div class="flex items-center gap-2">
+                    <div class="hidden xl:flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg bg-surface border border-borderSubtle text-slate-300">
+                        <span class="w-2 h-2 rounded-full bg-emeraldAccent"></span>
+                        <span id="loaderStatus">Cargando catálogo…</span>
+                    </div>
+                    <label for="fileInput" class="cursor-pointer bg-surface hover:bg-surfaceHover text-slate-200 border border-borderSubtle hover:border-brandRed/50 font-medium py-1.5 px-3 rounded-lg text-xs transition-all flex items-center gap-1.5">
+                        <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-brandRed"></i>
+                        <span>Cargar CSVs</span>
+                    </label>
+                    <input type="file" id="fileInput" multiple accept=".csv" onchange="handleFileSelect(event)" class="hidden">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+        <!-- BARRA GLOBAL DE FILTROS -->
+        <section class="bg-surface p-3.5 rounded-xl border border-borderSubtle flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 flex-1">
+                <div>
+                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Formato</label>
+                    <select id="filterType" onchange="applyFilters()" class="w-full bg-canvas border border-borderSubtle text-xs rounded-lg px-2.5 py-1.5 text-white focus:border-brandRed outline-none">
+                        <option value="all">Todos (Películas + Series TV)</option>
+                        <option value="TV Show">Solo Series TV</option>
+                        <option value="Movie">Solo Películas</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Categoría / Género</label>
+                    <select id="filterGenre" onchange="applyFilters()" class="w-full bg-canvas border border-borderSubtle text-xs rounded-lg px-2.5 py-1.5 text-white focus:border-brandRed outline-none">
+                        <option value="all">Todas las categorías</option>
+                        <option value="scifi">Sci-Fi & Fantasy (Series TV)</option>
+                        <option value="actiontv">Action & Adventure (Series TV)</option>
+                        <option value="animation">Animation</option>
+                        <option value="family">Family</option>
+                        <option value="drama">Drama</option>
+                        <option value="crime">Crime</option>
+                        <option value="comedy">Comedy</option>
+                        <option value="romance">Romance</option>
+                        <option value="actionmovie">Action (Películas)</option>
+                        <option value="thriller">Thriller</option>
+                        <option value="horror">Horror</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Período de estreno</label>
+                    <select id="filterYear" onchange="applyFilters()" class="w-full bg-canvas border border-borderSubtle text-xs rounded-lg px-2.5 py-1.5 text-white focus:border-brandRed outline-none">
+                        <option value="all">2010 – 2025</option>
+                        <option value="recent">Recientes (2020 – 2025)</option>
+                        <option value="classic">Anteriores (2010 – 2019)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Buscar título</label>
+                    <div class="relative">
+                        <input type="text" id="filterSearch" oninput="applyFilters()" placeholder="Título o género..." class="w-full bg-canvas border border-borderSubtle text-xs rounded-lg pl-7 pr-2.5 py-1.5 text-white focus:border-brandRed outline-none">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-2 top-2"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center justify-end pt-2 lg:pt-3.5 border-t lg:border-t-0 border-borderSubtle">
+                <button onclick="resetFilters()" class="px-3 py-1.5 rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-slate-300 hover:text-white transition-colors text-xs flex items-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Reiniciar filtros</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PESTAÑA 1: RESUMEN EJECUTIVO                                          -->
+        <!-- ===================================================================== -->
+        <div id="view-exec" class="view-panel space-y-5">
+            <div class="rounded-2xl bg-gradient-to-r from-[#191218] via-surface to-surface border border-brandRed/30 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="max-w-3xl">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-brandRed">Decisión central del catálogo</span>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-white mt-0.5 leading-snug">
+                        Priorizar <span class="text-emeraldAccent">Series TV de Sci-Fi, Action & Adventure, Animation y Family</span>, reducir <span class="text-brandRed">Thriller y Horror</span>, depurar títulos bajo 5,5★ y destacar <span class="text-amberAccent"><span id="banner-gems">—</span> joyas ocultas</span>.
+                    </h1>
+                </div>
+                <div class="bg-canvas/80 px-3.5 py-2.5 rounded-xl border border-borderSubtle text-xs flex-shrink-0">
+                    <span class="text-slate-400 block text-[11px]">Muestra activa</span>
+                    <strong id="kpiScopeLabel" class="text-white font-bold">—</strong>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- KPI 1 -->
+                <div class="bg-surface p-4 rounded-xl border border-borderSubtle flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-400">Popularidad Series vs. Películas</span>
+                            <button onclick="openInfoPopover(event, 'Cómo se calcula', 'Popularidad media de las Series TV dividida por la de las Películas, sobre los títulos filtrados.')" class="text-slate-400 hover:text-white p-1 rounded-md hover:bg-surfaceHover">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span id="kpi-exec-mult" class="text-3xl font-extrabold text-cyanAccent">—</span>
+                            <span id="kpi-exec-mult-sub" class="text-xs text-slate-300"></span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] leading-snug text-slate-200">
+                        <span class="font-bold text-cyanAccent uppercase tracking-wider">Acción:</span> Liderar portada con Series TV y enlazar Películas afines al cierre de episodios.
+                    </div>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="bg-surface p-4 rounded-xl border border-borderSubtle flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-400">Acierto Sci-Fi TV vs. Horror</span>
+                            <button onclick="openInfoPopover(event, 'Cómo se calcula', 'Acierto = % de títulos del segmento con nota ≥ 7,0★. Los títulos sin votos cuentan como no acierto.')" class="text-slate-400 hover:text-white p-1 rounded-md hover:bg-surfaceHover">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span id="kpi-exec-hit-top" class="text-3xl font-extrabold text-emeraldAccent">—</span>
+                            <span id="kpi-exec-hit-low" class="text-xs text-brandRed font-medium"></span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] leading-snug text-slate-200">
+                        <span class="font-bold text-emeraldAccent uppercase tracking-wider">Acción:</span> Expandir Sci-Fi, Action & Adv. TV, Animation y Family; recortar Horror y Thriller.
+                    </div>
+                </div>
+
+                <!-- KPI 3: Drama (lectura multi-género) -->
+                <div class="bg-surface p-4 rounded-xl border border-borderSubtle flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-400">Presencia de Drama</span>
+                            <button onclick="openInfoPopover(event, 'Cómo leer este dato', 'Un título puede tener varios géneros. Presencia = % de títulos que incluyen Drama. Peso en inventario = cada título reparte 1 entre sus géneros; es la medida comparable con el tamaño del catálogo.')" class="text-slate-400 hover:text-white p-1 rounded-md hover:bg-surfaceHover">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span id="kpi-exec-drama" class="text-3xl font-extrabold text-amberAccent">—</span>
+                            <span class="text-xs text-slate-300">de los títulos incluye Drama</span>
+                        </div>
+                        <p id="kpi-exec-drama-sub" class="text-[11px] text-slate-400 mt-1"></p>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] leading-snug text-slate-200">
+                        <span class="font-bold text-amberAccent uppercase tracking-wider">Acción:</span> No recortar Drama en bloque: depurar sus <span id="kpi-exec-drama-dep">—</span> títulos bajo 5,5★ y curar el resto por subgénero.
+                    </div>
+                </div>
+
+                <!-- KPI 4 -->
+                <div class="bg-surface p-4 rounded-xl border border-borderSubtle flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-400">Joyas ocultas sin exposición</span>
+                            <button onclick="openInfoPopover(event, 'Cómo se identifican', 'Títulos evaluados con nota ≥ 7,5★ y popularidad bajo la mediana del catálogo completo.')" class="text-slate-400 hover:text-white p-1 rounded-md hover:bg-surfaceHover">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span id="kpi-exec-gems" class="text-3xl font-extrabold text-amberAccent">—</span>
+                            <span class="text-xs text-slate-300">títulos ≥7,5★ poco visibles</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] leading-snug text-slate-200">
+                        <span class="font-bold text-amberAccent uppercase tracking-wider">Acción:</span> Crear carrusel «Aclamadas por la Audiencia» en portada para elevar su visibilidad.
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Evolución anual: una métrica a la vez, un solo eje -->
+                <div class="lg:col-span-8 bg-surface p-5 rounded-2xl border border-borderSubtle flex flex-col justify-between">
+                    <div>
+                        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                            <div>
+                                <h3 id="timelineTitle" class="text-sm font-bold text-white">Popularidad mediana por año de estreno</h3>
+                                <p class="text-[11px] text-slate-400">Una métrica por vez, con su propio eje</p>
+                            </div>
+                            <div class="flex items-center gap-1 bg-canvas p-1 rounded-lg border border-borderSubtle text-[11px]">
+                                <button id="tl-pop" onclick="setTimelineMetric('pop')" class="tl-btn px-2.5 py-1 rounded-md font-semibold bg-cyanAccent/20 text-cyanAccent">Popularidad</button>
+                                <button id="tl-rat" onclick="setTimelineMetric('rat')" class="tl-btn px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white">Calificación</button>
+                            </div>
+                        </div>
+                        <div class="h-60">
+                            <canvas id="chartExecTimeline"></canvas>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/80 text-[11px] text-slate-300 leading-relaxed flex items-start gap-2">
+                        <i data-lucide="info" class="w-3.5 h-3.5 text-cyanAccent flex-shrink-0 mt-0.5"></i>
+                        <span id="timelineNote"></span>
+                    </div>
+                </div>
+
+                <!-- Volumen vs. popularidad por formato (dinámico) -->
+                <div class="lg:col-span-4 bg-surface p-5 rounded-2xl border border-borderSubtle flex flex-col justify-between">
+                    <div class="flex items-start justify-between mb-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Volumen vs. popularidad por formato</h3>
+                            <p id="formatSubtitle" class="text-[11px] text-slate-400"></p>
+                        </div>
+                        <button onclick="openInfoPopover(event, 'Cómo se calcula', '% de volumen = títulos de cada formato sobre el total filtrado. % de popularidad = suma de popularidad de cada formato sobre la suma total. Responde a todos los filtros.')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-surfaceHover">
+                            <i data-lucide="info" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="h-52">
+                        <canvas id="chartExecFormatCompare"></canvas>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle text-[11px] text-slate-200">
+                        <span class="font-bold text-cyanAccent uppercase">Acción:</span> Usar Series TV como motor de atracción y Películas como contenido complementario.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- PESTAÑA 2: ESTRATEGIA Y PORTAFOLIO                                    -->
+        <!-- ===================================================================== -->
+        <div id="view-portfolio" class="view-panel hidden space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Bajo retorno -->
+                <div class="bg-surface p-4 rounded-xl border border-brandRed/40 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-brandRed">▼ Bajo retorno · Thriller y Horror</span>
+                            <button onclick="openInfoPopover(event, '¿Qué significa «Bajo retorno»?', 'Acierto bajo 20% y popularidad media bajo 30.')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-surfaceHover">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div class="mt-2.5 grid grid-cols-2 gap-2 bg-canvas/80 p-2.5 rounded-lg border border-borderSubtle/70">
+                            <div>
+                                <span class="text-[11px] text-slate-400 block">Horror</span>
+                                <span id="pf-horror" class="text-xl font-extrabold text-brandRed">—</span>
+                                <span class="text-[10px] text-slate-400 block">acierto ≥7,0★</span>
+                            </div>
+                            <div class="border-l border-borderSubtle pl-2.5">
+                                <span class="text-[11px] text-slate-400 block">Thriller</span>
+                                <span id="pf-thriller" class="text-xl font-extrabold text-brandRed">—</span>
+                                <span class="text-[10px] text-slate-400 block">acierto ≥7,0★</span>
+                            </div>
+                        </div>
+                        <p class="mt-2 text-[11px] text-slate-300 leading-snug">
+                            Acierto del catálogo filtrado: <strong id="pf-cat-hit" class="text-white">—</strong>
+                        </p>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] text-slate-200">
+                        <span class="font-bold text-brandRed uppercase">Acción:</span> Reducir licencias nuevas de Thriller y Horror y exhibir solo títulos ≥7,0★.
+                    </div>
+                </div>
+
+                <!-- Drama -->
+                <div class="bg-surface p-4 rounded-xl border border-amberAccent/40 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-amberAccent">● Drama · Mayor presencia</span>
+                            <button onclick="openInfoPopover(event, 'Presencia vs. peso', 'Presencia: % de títulos que incluyen Drama (multi-género, no suma 100% entre géneros). Peso: cada título reparte 1 entre sus géneros.')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-surfaceHover">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div class="mt-2.5 bg-canvas/80 p-2.5 rounded-lg border border-borderSubtle/70 grid grid-cols-3 gap-1.5 text-center">
+                            <div>
+                                <span class="text-[10px] text-slate-400 block">Presencia</span>
+                                <span id="pf-drama-pres" class="text-lg font-extrabold text-amberAccent">—</span>
+                            </div>
+                            <div class="border-x border-borderSubtle px-1">
+                                <span class="text-[10px] text-slate-400 block">Peso real</span>
+                                <span id="pf-drama-peso" class="text-lg font-extrabold text-amberAccent">—</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-400 block">Acierto</span>
+                                <span id="pf-drama-hit" class="text-lg font-extrabold text-slate-200">—</span>
+                            </div>
+                        </div>
+                        <p id="pf-drama-note" class="mt-2 text-[11px] text-slate-300 leading-snug"></p>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] text-slate-200">
+                        <span class="font-bold text-amberAccent uppercase">Acción:</span> Depurar Drama bajo 5,5★ y curar el resto en carriles por subgénero.
+                    </div>
+                </div>
+
+                <!-- Líderes -->
+                <div class="bg-surface p-4 rounded-xl border border-emeraldAccent/40 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-emeraldAccent">▲ Alto rendimiento · Líderes</span>
+                            <button onclick="openInfoPopover(event, '¿Qué significa «Alto rendimiento»?', 'Acierto ≥ 42% o popularidad media ≥ 45; ambos umbrales están sobre el promedio del catálogo.')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-surfaceHover">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div class="mt-2.5 grid grid-cols-3 gap-1.5 bg-canvas/80 p-2.5 rounded-lg border border-borderSubtle/70 text-center">
+                            <div>
+                                <span class="text-[10px] text-slate-400 block truncate">Sci-Fi TV</span>
+                                <span id="pf-scifi" class="text-lg font-extrabold text-emeraldAccent">—</span>
+                            </div>
+                            <div class="border-x border-borderSubtle px-1">
+                                <span class="text-[10px] text-slate-400 block truncate">Action TV</span>
+                                <span id="pf-actiontv" class="text-lg font-extrabold text-emeraldAccent">—</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-400 block truncate">Animation</span>
+                                <span id="pf-animation" class="text-lg font-extrabold text-emeraldAccent">—</span>
+                            </div>
+                        </div>
+                        <p class="mt-2 text-[11px] text-slate-300 leading-snug">Acierto ≥7,0★ en cada segmento.</p>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] text-slate-200">
+                        <span class="font-bold text-emeraldAccent uppercase">Acción:</span> Priorizar renovación y expansión de licencias en estos segmentos.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Leyenda del semáforo: color + forma + texto -->
+            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="text-slate-400 mr-1">Semáforo:</span>
+                <span class="px-2 py-0.5 rounded border border-emeraldAccent/40 bg-emeraldAccent/10 text-emeraldAccent font-semibold">▲ Alto rendimiento</span>
+                <span class="px-2 py-0.5 rounded border border-slate-500/40 bg-slate-500/10 text-slate-300 font-semibold">● Rendimiento medio</span>
+                <span class="px-2 py-0.5 rounded border border-brandRed/40 bg-brandRed/10 text-brandRed font-semibold">▼ Bajo retorno</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="bg-surface p-5 rounded-2xl border border-borderSubtle">
+                    <div class="flex items-start justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Tasa de acierto (≥7,0★) por categoría</h3>
+                            <p class="text-[11px] text-slate-400">% de títulos bien calificados sobre el total del segmento</p>
+                        </div>
+                        <button onclick="openInfoPopover(event, 'Regla del semáforo', '▲ Alto: acierto ≥ 42% o popularidad ≥ 45.\n▼ Bajo: acierto < 20% y popularidad < 30.\n● Medio: el resto.\nSolo mide rendimiento, no tamaño del segmento.')" class="px-2.5 py-1 rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-[11px] text-cyanAccent flex items-center gap-1 flex-shrink-0">
+                            <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+                            <span>Regla</span>
+                        </button>
+                    </div>
+                    <div class="h-72">
+                        <canvas id="chartPortfolioHitRate"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-surface p-5 rounded-2xl border border-borderSubtle">
+                    <div class="flex items-start justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Popularidad media por categoría</h3>
+                            <p class="text-[11px] text-slate-400">Alcance promedio de cada segmento</p>
+                        </div>
+                        <button onclick="openInfoPopover(event, 'Regla del semáforo', '▲ Alto: acierto ≥ 42% o popularidad ≥ 45.\n▼ Bajo: acierto < 20% y popularidad < 30.\n● Medio: el resto.\nSolo mide rendimiento, no tamaño del segmento.')" class="px-2.5 py-1 rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-[11px] text-cyanAccent flex items-center gap-1 flex-shrink-0">
+                            <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+                            <span>Regla</span>
+                        </button>
+                    </div>
+                    <div class="h-72">
+                        <canvas id="chartPortfolioPop"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <section class="bg-surface rounded-2xl border border-cyanAccent/30 p-5">
+                <div class="flex items-center justify-between pb-3 mb-4 border-b border-borderSubtle">
+                    <div class="flex items-center gap-2">
+                        <span class="p-1.5 rounded-lg bg-cyanAccent/15 text-cyanAccent">
+                            <i data-lucide="sliders" class="w-4 h-4"></i>
+                        </span>
+                        <h3 class="text-sm font-bold text-white">Plan de acción en curaduría de contenido</h3>
+                    </div>
+                    <span class="text-[11px] text-slate-400">Ejecución sobre carruseles y recomendaciones</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
+                    <div class="bg-canvas/80 p-3.5 rounded-xl border border-borderSubtle">
+                        <div class="font-bold text-brandRed mb-1">1. Filtrar Thriller y Horror (&lt;6,0★) de portada</div>
+                        <p class="text-slate-400 leading-relaxed">Retirar títulos bajo 6,0★ de los carruseles principales y mantener solo los ≥7,0★ en colecciones temáticas.</p>
+                    </div>
+                    <div class="bg-canvas/80 p-3.5 rounded-xl border border-borderSubtle">
+                        <div class="font-bold text-amberAccent mb-1">2. Depurar y curar Drama</div>
+                        <p class="text-slate-400 leading-relaxed">Drama rinde sobre el promedio del catálogo; el problema está en su cola baja. No renovar los títulos bajo 5,5★ y organizar el resto en carriles por subgénero (Criminal, Histórico, K-Dramas).</p>
+                    </div>
+                    <div class="bg-canvas/80 p-3.5 rounded-xl border border-borderSubtle">
+                        <div class="font-bold text-emeraldAccent mb-1">3. Crear vitrinas híbridas (Animation + Family + Action TV)</div>
+                        <p class="text-slate-400 leading-relaxed">Unir en portada los segmentos ▲ de alto rendimiento.</p>
+                    </div>
+                    <div class="bg-canvas/80 p-3.5 rounded-xl border border-borderSubtle">
+                        <div class="font-bold text-cyanAccent mb-1">4. Conectar Películas al cierre de Series TV ancla</div>
+                        <p class="text-slate-400 leading-relaxed">Recomendar películas afines ≥7,0★ al finalizar episodios de Series TV líderes.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- PESTAÑA 3: CALIDAD E IMPACTO                                          -->
+        <!-- ===================================================================== -->
+        <div id="view-quality" class="view-panel hidden space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-surface p-4 rounded-xl border border-borderSubtle flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-emeraldAccent">Satisfacción neta (evaluados)</span>
+                            <button onclick="openInfoPopover(event, 'Cómo se calcula', 'Nota promedio solo entre títulos con votos.')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-surfaceHover">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mt-1">Series TV vs. Películas</h3>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span id="q-tv" class="text-2xl font-extrabold text-emeraldAccent">—</span>
+                            <span id="q-tv-sub" class="text-xs text-slate-300"></span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] text-slate-200">
+                        <span class="font-bold text-emeraldAccent uppercase">Acción:</span> Exigir umbral mínimo de 6,8★ para nuevas adquisiciones de Películas.
+                    </div>
+                </div>
+
+                <div class="bg-surface p-4 rounded-xl border border-borderSubtle flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-brandRed">Riesgo de baja calificación (&lt;5,0★)</span>
+                            <button onclick="openInfoPopover(event, 'Cómo se calcula', '% de títulos evaluados con nota menor a 5,0★ en cada segmento.')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-surfaceHover">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mt-1">Animation vs. Horror / Thriller</h3>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span id="q-low-anim" class="text-2xl font-extrabold text-emeraldAccent">—</span>
+                            <span id="q-low-sub" class="text-xs text-brandRed font-semibold"></span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] text-slate-200">
+                        <span class="font-bold text-brandRed uppercase">Acción:</span> Depurar títulos &lt;5,0★ en Horror y Thriller al vencer sus licencias.
+                    </div>
+                </div>
+
+                <div class="bg-surface p-4 rounded-xl border border-borderSubtle flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-amberAccent">Impacto de títulos sin votos</span>
+                            <button onclick="openInfoPopover(event, 'Cómo se calcula', 'Nota bruta incluye títulos sin votos como 0★; nota evaluada los excluye.')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-surfaceHover">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mt-1">Family: evaluado vs. bruto</h3>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span id="q-fam" class="text-2xl font-extrabold text-amberAccent">—</span>
+                            <span id="q-fam-sub" class="text-xs text-slate-300"></span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] text-slate-200">
+                        <span class="font-bold text-amberAccent uppercase">Acción:</span> Activar avisos de valoración rápida en estrenos infantiles y familiares.
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-7 bg-surface p-5 rounded-2xl border border-borderSubtle">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Calificación promedio: evaluados vs. total bruto</h3>
+                            <p class="text-[11px] text-slate-400">Efecto de los títulos sin votos por categoría (escala completa 0–10)</p>
+                        </div>
+                        <button onclick="openInfoPopover(event, 'Cómo leer este gráfico', 'Verde: nota entre títulos con votos. Gris: incluye títulos sin votos como 0★.')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-surfaceHover">
+                            <i data-lucide="info" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="h-64">
+                        <canvas id="chartQualityCompare"></canvas>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 bg-surface p-5 rounded-2xl border border-borderSubtle">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Idiomas de origen (top 8)</h3>
+                            <p id="langSubtitle" class="text-[11px] text-slate-400"></p>
+                        </div>
+                        <button onclick="openInfoPopover(event, 'Por qué barras', 'Las barras ordenadas permiten comparar idiomas con proporciones parecidas (ZH, JA, KO) mejor que los ángulos de una dona.')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-surfaceHover">
+                            <i data-lucide="info" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="h-64">
+                        <canvas id="chartLanguageDist"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- PESTAÑA 4: CURADURÍA Y PROMOCIÓN                                      -->
+        <!-- ===================================================================== -->
+        <div id="view-curation" class="view-panel hidden space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-surface p-4 rounded-xl border border-amberAccent/40 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-amberAccent">✦ Oportunidad de portada</span>
+                            <button onclick="openInfoPopover(event, 'Joyas ocultas', 'Títulos evaluados con nota ≥ 7,5★ y popularidad bajo la mediana del catálogo completo.')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-surfaceHover">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mt-1">Joyas ocultas (≥7,5★ · Pop &lt;<span class="cutoff">—</span>)</h3>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span id="kpi-cur-gems" class="text-2xl font-extrabold text-amberAccent">—</span>
+                            <span class="text-xs text-slate-300">títulos poco expuestos</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] text-slate-200">
+                        <span class="font-bold text-amberAccent uppercase">Acción:</span> Rotar en carrusel «Aclamadas por la Audiencia» en pantalla de inicio.
+                    </div>
+                </div>
+
+                <div class="bg-surface p-4 rounded-xl border border-emeraldAccent/40 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-emeraldAccent">▲ Anclas de retención</span>
+                            <button onclick="openInfoPopover(event, 'Líderes consolidados', 'Títulos evaluados con nota ≥ 7,5★ y popularidad igual o sobre la mediana del catálogo completo.')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-surfaceHover">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mt-1">Líderes consolidados (≥7,5★ · Pop ≥<span class="cutoff">—</span>)</h3>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span id="kpi-cur-stars" class="text-2xl font-extrabold text-emeraldAccent">—</span>
+                            <span class="text-xs text-slate-300">títulos de alto impacto</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] text-slate-200">
+                        <span class="font-bold text-emeraldAccent uppercase">Acción:</span> Asegurar renovación de derechos y contenido relacionado.
+                    </div>
+                </div>
+
+                <div class="bg-surface p-4 rounded-xl border border-brandRed/40 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-brandRed">✕ Depuración de inventario</span>
+                            <button onclick="openInfoPopover(event, 'Bajo rendimiento', 'Títulos evaluados con nota menor a 5,5★.')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-surfaceHover">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mt-1">Bajo rendimiento (&lt;5,5★)</h3>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span id="kpi-cur-low" class="text-2xl font-extrabold text-brandRed">—</span>
+                            <span class="text-xs text-slate-300">títulos bajo umbral</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] text-slate-200">
+                        <span class="font-bold text-brandRed uppercase">Acción:</span> No renovar al vencimiento y ocultar de recomendaciones automáticas.
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-8 bg-surface p-5 rounded-2xl border border-borderSubtle">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Matriz de curaduría: calidad percibida vs. popularidad</h3>
+                            <p class="text-[11px] text-slate-400">Rueda para acercar, arrastrar para moverse, clic en un punto para abrir su ficha</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="zoomScatter(1.25)" title="Acercar" class="p-1.5 rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-slate-300 hover:text-white transition-colors">
+                                <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="zoomScatter(0.8)" title="Alejar" class="p-1.5 rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-slate-300 hover:text-white transition-colors">
+                                <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="focusGemsZone()" title="Enfocar joyas ocultas" class="px-2.5 py-1 rounded-lg bg-amberAccent/15 hover:bg-amberAccent/25 border border-amberAccent/30 text-[11px] font-semibold text-amberAccent transition-colors">
+                                Enfocar joyas
+                            </button>
+                            <button onclick="resetScatterZoom()" title="Restablecer vista" class="px-2.5 py-1 rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-[11px] text-slate-300 hover:text-white transition-colors">
+                                Restablecer
+                            </button>
+                        </div>
+                    </div>
+                    <div class="h-72 cursor-grab active:cursor-grabbing">
+                        <canvas id="chartCurationScatter"></canvas>
+                    </div>
+                    <div class="mt-2 flex flex-wrap gap-3 text-[11px] text-slate-300">
+                        <span><span class="text-amberAccent font-bold">✦</span> Joya oculta</span>
+                        <span><span class="text-emeraldAccent font-bold">▲</span> Líder</span>
+                        <span><span class="text-slate-400 font-bold">●</span> Estándar</span>
+                        <span><span class="text-brandRed font-bold">✕</span> Depurar</span>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-4 bg-surface p-5 rounded-2xl border border-borderSubtle flex flex-col justify-between space-y-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-white mb-2.5">Reglas de operación en portada</h3>
+                        <div class="space-y-2 text-xs">
+                            <div class="p-2.5 rounded-lg bg-canvas border-l-4 border-amberAccent">
+                                <div class="font-bold text-amberAccent">✦ Joyas ocultas (<span id="rule-gem">—</span>)</div>
+                                <p class="text-slate-400 text-[11px] mt-0.5">Destacar en carruseles editoriales para acelerar su descubrimiento.</p>
+                            </div>
+                            <div class="p-2.5 rounded-lg bg-canvas border-l-4 border-emeraldAccent">
+                                <div class="font-bold text-emeraldAccent">▲ Líderes (<span id="rule-star">—</span>)</div>
+                                <p class="text-slate-400 text-[11px] mt-0.5">Mantener en banner principal y asegurar continuidad de derechos.</p>
+                            </div>
+                            <div class="p-2.5 rounded-lg bg-canvas border-l-4 border-brandRed">
+                                <div class="font-bold text-brandRed">✕ Depurar (<span id="rule-review">—</span>)</div>
+                                <p class="text-slate-400 text-[11px] mt-0.5">No renovar licencia y retirar de filas recomendadas.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-3 border-t border-borderSubtle">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amberAccent block mb-2">Top joyas ocultas destacadas</span>
+                        <div id="topGemsMiniList" class="space-y-1.5 text-xs"></div>
+                    </div>
+                </div>
+            </div>
+
+            <section class="bg-surface p-5 rounded-2xl border border-borderSubtle space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-white">Explorador táctico de licencias y curaduría</h3>
+                        <p class="text-xs text-slate-400">Mostrando <span id="tableCount" class="text-white font-semibold">0</span> títulos coincidentes</p>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 text-xs">
+                        <button onclick="setQuadrantFilter('all')" id="qbtn-all" class="q-btn px-3 py-1.5 rounded-lg font-medium bg-brandRed text-white">Todos</button>
+                        <button onclick="setQuadrantFilter('gem')" id="qbtn-gem" class="q-btn px-3 py-1.5 rounded-lg font-medium bg-canvas text-slate-300 hover:text-white border border-borderSubtle">✦ Joyas ocultas (<span id="qcount-gem">—</span>)</button>
+                        <button onclick="setQuadrantFilter('star')" id="qbtn-star" class="q-btn px-3 py-1.5 rounded-lg font-medium bg-canvas text-slate-300 hover:text-white border border-borderSubtle">▲ Líderes (<span id="qcount-star">—</span>)</button>
+                        <button onclick="setQuadrantFilter('review')" id="qbtn-review" class="q-btn px-3 py-1.5 rounded-lg font-medium bg-canvas text-slate-300 hover:text-white border border-borderSubtle">✕ Depurar (<span id="qcount-review">—</span>)</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-xs text-left text-slate-300">
+                        <thead class="uppercase bg-canvas text-slate-400 border-b border-borderSubtle">
+                            <tr>
+                                <th class="py-2.5 px-4">Título</th>
+                                <th class="py-2.5 px-4">Formato</th>
+                                <th class="py-2.5 px-4">Géneros</th>
+                                <th class="py-2.5 px-4 text-center">Año</th>
+                                <th class="py-2.5 px-4 text-right">Popularidad</th>
+                                <th class="py-2.5 px-4 text-right">Calidad</th>
+                                <th class="py-2.5 px-4 text-center">Acción sugerida</th>
+                            </tr>
+                        </thead>
+                        <tbody id="catalogTableBody" class="divide-y divide-borderSubtle/70"></tbody>
+                    </table>
+                </div>
+                <div class="flex items-center justify-between pt-3 border-t border-borderSubtle text-xs text-slate-400">
+                    <button onclick="changePage(-1)" id="btnPrev" class="px-3 py-1.5 rounded-lg bg-canvas border border-borderSubtle hover:text-white disabled:opacity-40">Anterior</button>
+                    <span>Página <strong id="currentPage" class="text-white">1</strong> de <strong id="totalPages" class="text-white">1</strong></span>
+                    <button onclick="changePage(1)" id="btnNext" class="px-3 py-1.5 rounded-lg bg-canvas border border-borderSubtle hover:text-white disabled:opacity-40">Siguiente</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <div id="infoPopover" class="fixed z-50 max-w-sm w-[90vw] bg-[#181E2B] border border-cyanAccent/40 rounded-xl p-4 shadow-2xl hidden">
+        <div class="flex items-start justify-between gap-2 mb-1.5">
+            <h4 id="popoverTitle" class="text-xs font-bold text-white uppercase tracking-wider"></h4>
+            <button onclick="closeInfoPopover()" class="text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <p id="popoverBody" class="text-xs text-slate-300 leading-relaxed whitespace-pre-line"></p>
+    </div>
+
+    <div id="itemModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-surface border border-borderSubtle rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <footer class="border-t border-borderSubtle py-4 text-center text-xs text-slate-500">
+        StreamView Analytics · Panel estratégico de catálogo y curaduría · <span id="footerCount">—</span> · Datos: <code>data/raw</code> → <code>notebooks/01_limpieza.ipynb</code>
+    </footer>
+
+    <script>
+        // =====================================================================
+        // DATOS: todo se calcula desde el catálogo limpio. No hay cifras fijas.
+        // =====================================================================
+        const UMBRAL_ACIERTO = 7.0;
+        const UMBRAL_JOYA = 7.5;
+        const UMBRAL_DEPURAR = 5.5;
+        let POP_CUTOFF = 0;           // mediana de popularidad del catálogo completo
+
+        const TIERS = {
+            alto:  { icon: '▲', label: 'Alto rendimiento',  color: '#10B981' },
+            medio: { icon: '●', label: 'Rendimiento medio', color: '#64748B' },
+            bajo:  { icon: '▼', label: 'Bajo retorno',      color: '#E50914' }
+        };
+
+        const QUADRANTS = {
+            gem:     { label: '✦ Joya oculta',       cls: 'bg-amberAccent/15 text-amberAccent border-amberAccent/30',       color: '#F59E0B', style: 'star',     radius: 7 },
+            star:    { label: '▲ Líder / Renovar',   cls: 'bg-emeraldAccent/15 text-emeraldAccent border-emeraldAccent/30', color: '#10B981', style: 'triangle', radius: 5 },
+            review:  { label: '✕ Depurar licencia',  cls: 'bg-brandRed/15 text-brandRed border-brandRed/30',               color: '#E50914', style: 'crossRot', radius: 5 },
+            std:     { label: '● Rotación estándar', cls: 'bg-slate-800/80 text-slate-300 border-borderSubtle',            color: '#64748B', style: 'circle',   radius: 3.5 },
+            unrated: { label: '○ Sin evaluar',       cls: 'bg-slate-800 text-slate-400 border-slate-700',                  color: '#475569', style: 'circle',   radius: 3 }
+        };
+
+        const SEGMENTS = [
+            { key: 'scifi',       label: 'Sci-Fi & Fantasy (TV)',   fn: d => d.type === 'TV Show' && d.gl.includes('Sci-Fi & Fantasy') },
+            { key: 'actiontv',    label: 'Action & Adventure (TV)', fn: d => d.type === 'TV Show' && d.gl.includes('Action & Adventure') },
+            { key: 'animation',   label: 'Animation',               fn: d => d.gl.includes('Animation') },
+            { key: 'family',      label: 'Family',                  fn: d => d.gl.includes('Family') },
+            { key: 'drama',       label: 'Drama',                   fn: d => d.gl.includes('Drama') },
+            { key: 'crime',       label: 'Crime',                   fn: d => d.gl.includes('Crime') },
+            { key: 'comedy',      label: 'Comedy',                  fn: d => d.gl.includes('Comedy') },
+            { key: 'romance',     label: 'Romance',                 fn: d => d.gl.includes('Romance') },
+            { key: 'actionmovie', label: 'Action (Películas)',      fn: d => d.type === 'Movie' && d.gl.includes('Action') },
+            { key: 'thriller',    label: 'Thriller',                fn: d => d.gl.includes('Thriller') },
+            { key: 'horror',      label: 'Horror',                  fn: d => d.gl.includes('Horror') }
+        ];
+        const SEG_BY_KEY = Object.fromEntries(SEGMENTS.map(s => [s.key, s]));
+
+        let fullDataset = [];
+        let currentFilteredData = [];
+        let quadrantFilter = 'all';
+        let timelineMetric = 'pop';
+        let page = 1;
+        const pageSize = 10;
+        let charts = {};
+
+        // ---------- Formato numérico (es-CL) ----------
+        const nf = (v, d = 1) => Number(v).toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d });
+        const nInt = v => Number(v).toLocaleString('es-CL');
+        const pct = (v, d = 1) => nf(v, d) + '%';
+        const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        const mean = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+        const median = arr => {
+            if (!arr.length) return 0;
+            const s = [...arr].sort((a, b) => a - b), m = s.length >> 1;
+            return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+        };
+        const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        const isRated = d => d.votes > 0 && d.rating > 0;
+        const isHit = d => isRated(d) && d.rating >= UMBRAL_ACIERTO;
+
+        // ---------- Carga ----------
+        function fromCatalogo(C) {
+            return C.id.map((id, i) => {
+                const gl = C.g[i].map(k => C.generos[k]);
+                return {
+                    id, type: C.tipo[i] ? 'TV Show' : 'Movie', title: C.titulo[i], year: C.anio[i],
+                    gl, genres: gl.length ? gl.join(', ') : 'Sin género',
+                    popularity: C.pop[i], rating: C.nota[i], votes: C.votos[i], language: C.idioma[i]
+                };
+            });
+        }
+
+        // Misma limpieza que src/streamview.py, para CSV cargados a mano
+        function cleanRows(rows, forcedType) {
+            const seen = new Map();
+            rows.forEach(r => {
+                const type = forcedType || (r.type === 'Movie' ? 'Movie' : 'TV Show');
+                const gl = [...new Set(String(r.genres || '').split(',').map(g => g.trim()).filter(Boolean))];
+                const item = {
+                    id: String(r.show_id || ''), type, title: r.title || 'Sin título',
+                    year: parseInt(r.release_year) || 0, gl, genres: gl.length ? gl.join(', ') : 'Sin género',
+                    popularity: parseFloat(r.popularity) || 0, rating: parseFloat(r.vote_average) || 0,
+                    votes: parseInt(r.vote_count) || 0, language: String(r.language || 'xx').toUpperCase()
+                };
+                const key = type + '|' + item.id;
+                const prev = seen.get(key);
+                if (!prev || item.votes > prev.votes) seen.set(key, item);
+            });
+            return [...seen.values()];
+        }
+
+        function setDataset(data, origen) {
+            fullDataset = data;
+            POP_CUTOFF = median(fullDataset.map(d => d.popularity));
+            document.querySelectorAll('.cutoff').forEach(el => el.textContent = nf(POP_CUTOFF, 1));
+            document.getElementById('loaderStatus').innerHTML = `${origen}: <strong class="text-emeraldAccent">${nInt(fullDataset.length)} títulos</strong>`;
+            setText('footerCount', `${nInt(fullDataset.length)} títulos únicos`);
+            applyFilters();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initCharts();
+            setupDragAndDrop();
+            if (window.CATALOGO) {
+                setDataset(fromCatalogo(window.CATALOGO), 'Catálogo limpio');
+            } else {
+                document.getElementById('loaderStatus').innerHTML = '<span class="text-amberAccent">Falta data/catalogo.js: ejecute el notebook de limpieza o cargue los CSV</span>';
+            }
+        });
+
+        function setupDragAndDrop() {
+            window.addEventListener('dragover', e => e.preventDefault());
+            window.addEventListener('drop', e => {
+                e.preventDefault();
+                if (e.dataTransfer.files?.length > 0) processCSVFiles(e.dataTransfer.files);
+            });
+        }
+
+        function handleFileSelect(event) {
+            if (event.target.files?.length > 0) processCSVFiles(event.target.files);
+        }
+
+        function processCSVFiles(files) {
+            document.getElementById('loaderStatus').innerHTML = `<span class="text-amberAccent font-semibold">Procesando CSV…</span>`;
+            let pending = files.length;
+            let loaded = [];
+            Array.from(files).forEach(file => {
+                Papa.parse(file, {
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: res => {
+                        const forced = file.name.toLowerCase().includes('movie') ? 'Movie' : (file.name.toLowerCase().includes('tv') ? 'TV Show' : null);
+                        loaded = loaded.concat(cleanRows(res.data, forced));
+                        if (--pending === 0) setDataset(loaded, 'CSV cargados');
+                    }
+                });
+            });
+        }
+
+        // ---------- Clasificación ----------
+        function tierOf(hit, pop) {
+            if (hit >= 42.0 || pop >= 45.0) return TIERS.alto;
+            if (hit < 20.0 && pop < 30.0) return TIERS.bajo;
+            return TIERS.medio;
+        }
+
+        // Regla única de cuadrante usada en KPIs, matriz, filtros y tabla
+        function getQuadrantCode(item) {
+            if (!isRated(item)) return 'unrated';
+            if (item.rating >= UMBRAL_JOYA && item.popularity < POP_CUTOFF) return 'gem';
+            if (item.rating >= UMBRAL_JOYA) return 'star';
+            if (item.rating < UMBRAL_DEPURAR) return 'review';
+            return 'std';
+        }
+
+        function computeSegment(data, seg) {
+            const sub = data.filter(seg.fn);
+            const rated = sub.filter(isRated);
+            const n = data.length || 1;
+            const weight = sub.reduce((a, d) => a + 1 / (d.gl.length || 1), 0);
+            const hit = sub.length ? 100 * sub.filter(isHit).length / sub.length : 0;
+            const pop = mean(sub.map(d => d.popularity));
+            return {
+                key: seg.key, label: seg.label, n: sub.length,
+                presence: 100 * sub.length / n,
+                weight: 100 * weight / n,
+                hit, pop,
+                ratVoted: mean(rated.map(d => d.rating)),
+                ratAll: mean(sub.map(d => isRated(d) ? d.rating : 0)),
+                low5: rated.length ? 100 * rated.filter(d => d.rating < 5.0).length / rated.length : 0,
+                depurar: rated.filter(d => d.rating < UMBRAL_DEPURAR).length,
+                tier: tierOf(hit, pop)
+            };
+        }
+
+        // ---------- Filtros ----------
+        function applyFilters() {
+            const typeVal = document.getElementById('filterType').value;
+            const genreVal = document.getElementById('filterGenre').value;
+            const yearVal = document.getElementById('filterYear').value;
+            const searchVal = document.getElementById('filterSearch').value.toLowerCase().trim();
+            const seg = SEG_BY_KEY[genreVal];
+
+            currentFilteredData = fullDataset.filter(item => {
+                if (typeVal !== 'all' && item.type !== typeVal) return false;
+                if (seg && !seg.fn(item)) return false;
+                if (yearVal === 'recent' && item.year < 2020) return false;
+                if (yearVal === 'classic' && item.year >= 2020) return false;
+                if (searchVal && !item.title.toLowerCase().includes(searchVal) && !item.genres.toLowerCase().includes(searchVal)) return false;
+                return true;
+            });
+
+            page = 1;
+            updateDashboard();
+            renderTopGemsMini();
+            renderTable();
+        }
+
+        function resetFilters() {
+            document.getElementById('filterType').value = 'all';
+            document.getElementById('filterGenre').value = 'all';
+            document.getElementById('filterYear').value = 'all';
+            document.getElementById('filterSearch').value = '';
+            setQuadrantFilter('all');
+            applyFilters();
+        }
+
+        // ---------- Actualización de todo el tablero ----------
+        function updateDashboard() {
+            const data = currentFilteredData;
+            const n = data.length;
+            setText('kpiScopeLabel', `${nInt(n)} títulos filtrados`);
+
+            const tv = data.filter(d => d.type === 'TV Show');
+            const mov = data.filter(d => d.type === 'Movie');
+            const segs = SEGMENTS.map(s => computeSegment(data, s));
+            const S = Object.fromEntries(segs.map(s => [s.key, s]));
+            const catHit = n ? 100 * data.filter(isHit).length / n : 0;
+
+            // KPI 1: popularidad Series vs Películas
+            const tvPop = mean(tv.map(d => d.popularity));
+            const movPop = mean(mov.map(d => d.popularity));
+            setText('kpi-exec-mult', (tvPop > 0 && movPop > 0) ? nf(tvPop / movPop) + '×' : 'N/A');
+            setText('kpi-exec-mult-sub', `${nf(tvPop)} vs ${nf(movPop)} de popularidad media`);
+
+            // KPI 2: acierto Sci-Fi TV vs Horror
+            setText('kpi-exec-hit-top', S.scifi.n ? pct(S.scifi.hit) : 'N/A');
+            setText('kpi-exec-hit-low', S.horror.n ? `vs ${pct(S.horror.hit)} Horror` : 'sin títulos Horror');
+
+            // KPI 3: Drama (presencia vs peso)
+            setText('kpi-exec-drama', pct(S.drama.presence));
+            setText('kpi-exec-drama-sub', `Peso real en inventario: ${pct(S.drama.weight)} · acierto ${pct(S.drama.hit)} vs ${pct(catHit)} del catálogo`);
+            setText('kpi-exec-drama-dep', nInt(S.drama.depurar));
+
+            // Cuadrantes
+            const counts = { gem: 0, star: 0, review: 0, std: 0, unrated: 0 };
+            data.forEach(d => counts[getQuadrantCode(d)]++);
+            ['kpi-exec-gems', 'kpi-cur-gems', 'qcount-gem', 'rule-gem', 'banner-gems'].forEach(id => setText(id, nInt(counts.gem)));
+            ['kpi-cur-stars', 'qcount-star', 'rule-star'].forEach(id => setText(id, nInt(counts.star)));
+            ['kpi-cur-low', 'qcount-review', 'rule-review'].forEach(id => setText(id, nInt(counts.review)));
+
+            // Portafolio
+            setText('pf-horror', S.horror.n ? pct(S.horror.hit) : 'N/A');
+            setText('pf-thriller', S.thriller.n ? pct(S.thriller.hit) : 'N/A');
+            setText('pf-cat-hit', pct(catHit));
+            setText('pf-drama-pres', pct(S.drama.presence));
+            setText('pf-drama-peso', pct(S.drama.weight));
+            setText('pf-drama-hit', pct(S.drama.hit));
+            setText('pf-drama-note', S.drama.n
+                ? `Acierto ${S.drama.hit >= catHit ? 'sobre' : 'bajo'} el promedio (${pct(catHit)}). ${nInt(S.drama.depurar)} títulos de Drama están bajo 5,5★.`
+                : 'Sin títulos de Drama en el filtro actual.');
+            setText('pf-scifi', S.scifi.n ? pct(S.scifi.hit) : 'N/A');
+            setText('pf-actiontv', S.actiontv.n ? pct(S.actiontv.hit) : 'N/A');
+            setText('pf-animation', S.animation.n ? pct(S.animation.hit) : 'N/A');
+
+            // Calidad
+            const tvR = tv.filter(isRated), movR = mov.filter(isRated);
+            const tvRat = mean(tvR.map(d => d.rating)), movRat = mean(movR.map(d => d.rating));
+            setText('q-tv', tvR.length ? nf(tvRat, 2) + '★' : 'N/A');
+            setText('q-tv-sub', movR.length ? `vs ${nf(movRat, 2)}★ en Películas` : '');
+            setText('q-low-anim', S.animation.n ? pct(S.animation.low5) : 'N/A');
+            setText('q-low-sub', `vs ${pct(S.horror.low5)} Horror / ${pct(S.thriller.low5)} Thriller`);
+            setText('q-fam', S.family.n ? nf(S.family.ratVoted, 2) + '★' : 'N/A');
+            setText('q-fam-sub', S.family.n ? `vs ${nf(S.family.ratAll, 2)}★ bruto` : '');
+
+            updateTimeline();
+            updateFormatChart(n, tv, mov);
+            updateSegmentCharts(segs.filter(s => s.n > 0));
+            updateLanguageChart(n);
+            updateScatter();
+        }
+
+        function updateFormatChart(n, tv, mov) {
+            const tot = n || 1;
+            const popTot = currentFilteredData.reduce((a, b) => a + b.popularity, 0) || 1;
+            const vol = [100 * tv.length / tot, 100 * mov.length / tot];
+            const popShare = [100 * tv.reduce((a, b) => a + b.popularity, 0) / popTot, 100 * mov.reduce((a, b) => a + b.popularity, 0) / popTot];
+            charts.execFormat.data.datasets[0].data = vol.map(v => +v.toFixed(1));
+            charts.execFormat.data.datasets[1].data = popShare.map(v => +v.toFixed(1));
+            charts.execFormat.update();
+            setText('formatSubtitle', n ? `Series TV: ${pct(vol[0])} de los títulos y ${pct(popShare[0])} de la popularidad acumulada` : 'Sin títulos en el filtro actual');
+        }
+
+        function setTimelineMetric(m) {
+            timelineMetric = m;
+            document.querySelectorAll('.tl-btn').forEach(b => b.className = 'tl-btn px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white');
+            document.getElementById(m === 'pop' ? 'tl-pop' : 'tl-rat').className = 'tl-btn px-2.5 py-1 rounded-md font-semibold bg-cyanAccent/20 text-cyanAccent';
+            updateTimeline();
+        }
+
+        function updateTimeline() {
+            const byYear = {};
+            currentFilteredData.forEach(d => {
+                (byYear[d.year] = byYear[d.year] || { pops: [], rats: [], n: 0, unrated: 0 });
+                byYear[d.year].pops.push(d.popularity);
+                byYear[d.year].n++;
+                if (isRated(d)) byYear[d.year].rats.push(d.rating); else byYear[d.year].unrated++;
+            });
+            const years = Object.keys(byYear).sort();
+            const c = charts.execTimeline;
+            c.data.labels = years;
+            if (timelineMetric === 'pop') {
+                setText('timelineTitle', 'Popularidad mediana por año de estreno');
+                c.data.datasets[0].label = 'Popularidad (mediana)';
+                c.data.datasets[0].data = years.map(y => +median(byYear[y].pops).toFixed(1));
+                c.data.datasets[0].backgroundColor = '#06B6D4';
+                c.options.scales.y.min = 0;
+                c.options.scales.y.max = undefined;
+                c.options.scales.y.title.text = 'Popularidad (mediana)';
+            } else {
+                setText('timelineTitle', 'Calificación media por año de estreno (títulos evaluados)');
+                c.data.datasets[0].label = 'Calificación media (0–10★)';
+                c.data.datasets[0].data = years.map(y => byYear[y].rats.length ? +mean(byYear[y].rats).toFixed(2) : null);
+                c.data.datasets[0].backgroundColor = '#10B981';
+                c.options.scales.y.min = 0;
+                c.options.scales.y.max = 10;
+                c.options.scales.y.title.text = 'Calificación (0–10★)';
+            }
+            c.update();
+
+            const last = years[years.length - 1];
+            const note = last && byYear[last].n
+                ? `Se usa la mediana porque pocos títulos muy populares distorsionan la media. ${last}: ${pct(100 * byYear[last].unrated / byYear[last].n)} de los títulos aún no tiene votos, por lo que sus cifras son preliminares.`
+                : 'Sin títulos en el filtro actual.';
+            setText('timelineNote', note);
+        }
+
+        function updateSegmentCharts(segs) {
+            const byHit = [...segs].sort((a, b) => b.hit - a.hit);
+            charts.portfolioHit.data.labels = byHit.map(s => `${s.tier.icon} ${s.label} (${nInt(s.n)})`);
+            charts.portfolioHit.data.datasets[0].data = byHit.map(s => +s.hit.toFixed(1));
+            charts.portfolioHit.data.datasets[0].backgroundColor = byHit.map(s => s.tier.color);
+            charts.portfolioHit.$tiers = byHit.map(s => s.tier.label);
+            charts.portfolioHit.update();
+
+            const byPop = [...segs].sort((a, b) => b.pop - a.pop);
+            charts.portfolioPop.data.labels = byPop.map(s => `${s.tier.icon} ${s.label}`);
+            charts.portfolioPop.data.datasets[0].data = byPop.map(s => +s.pop.toFixed(1));
+            charts.portfolioPop.data.datasets[0].backgroundColor = byPop.map(s => s.tier.color);
+            charts.portfolioPop.$tiers = byPop.map(s => s.tier.label);
+            charts.portfolioPop.update();
+
+            charts.qualityCompare.data.labels = byHit.map(s => s.label);
+            charts.qualityCompare.data.datasets[0].data = byHit.map(s => +s.ratVoted.toFixed(2));
+            charts.qualityCompare.data.datasets[1].data = byHit.map(s => +s.ratAll.toFixed(2));
+            charts.qualityCompare.update();
+        }
+
+        function updateLanguageChart(n) {
+            const lMap = {};
+            currentFilteredData.forEach(d => { lMap[d.language] = (lMap[d.language] || 0) + 1; });
+            const top = Object.keys(lMap).sort((a, b) => lMap[b] - lMap[a]).slice(0, 8);
+            charts.langDist.data.labels = top;
+            charts.langDist.data.datasets[0].data = top.map(l => +(100 * lMap[l] / (n || 1)).toFixed(1));
+            charts.langDist.$counts = top.map(l => lMap[l]);
+            charts.langDist.update();
+            setText('langSubtitle', top.length ? `% de los títulos filtrados · ${top[0]} ${pct(100 * lMap[top[0]] / n)}` : 'Sin títulos en el filtro actual');
+        }
+
+        function updateScatter() {
+            const rated = currentFilteredData.filter(isRated);
+            const pick = code => rated.filter(d => getQuadrantCode(d) === code);
+            const pts = [...pick('gem').slice(0, 220), ...pick('star').slice(0, 180), ...pick('review').slice(0, 100), ...pick('std').slice(0, 120)].map(d => {
+                const q = QUADRANTS[getQuadrantCode(d)];
+                return { id: d.id, x: d.rating, y: Math.min(d.popularity, 250), realPop: d.popularity, title: d.title, q };
+            });
+            const ds = charts.curationScatter.data.datasets[0];
+            ds.data = pts;
+            ds.pointBackgroundColor = pts.map(p => p.q.color);
+            ds.pointBorderColor = pts.map(p => p.q.color);
+            ds.pointStyle = pts.map(p => p.q.style);
+            ds.pointRadius = pts.map(p => p.q.radius);
+            charts.curationScatter.update();
+        }
+
+        // ---------- Listas y tabla ----------
+        function renderTopGemsMini() {
+            const gems = currentFilteredData
+                .filter(d => getQuadrantCode(d) === 'gem' && d.votes >= 50)
+                .sort((a, b) => b.rating - a.rating)
+                .slice(0, 3);
+            const el = document.getElementById('topGemsMiniList');
+            if (!gems.length) {
+                el.innerHTML = `<p class="text-slate-500 text-[11px]">Sin joyas ocultas destacadas en el filtro actual.</p>`;
+                return;
+            }
+            el.innerHTML = gems.map(g => `
+                <div onclick="openModal('${g.id}')" class="cursor-pointer flex items-center justify-between bg-canvas hover:bg-surfaceHover px-2.5 py-1.5 rounded border border-borderSubtle transition-colors">
+                    <span class="font-medium text-slate-200 truncate pr-2">${escapeHtml(g.title)}</span>
+                    <span class="text-amberAccent font-bold flex-shrink-0">★ ${nf(g.rating)}</span>
+                </div>`).join('');
+        }
+
+        function setQuadrantFilter(q) {
+            quadrantFilter = q;
+            document.querySelectorAll('.q-btn').forEach(b => {
+                b.className = 'q-btn px-3 py-1.5 rounded-lg font-medium bg-canvas text-slate-300 hover:text-white border border-borderSubtle';
+            });
+            const active = document.getElementById(`qbtn-${q}`);
+            if (active) active.className = 'q-btn px-3 py-1.5 rounded-lg font-medium bg-brandRed text-white';
+            page = 1;
+            renderTable();
+        }
+
+        function renderTable() {
+            let rows = currentFilteredData;
+            if (quadrantFilter !== 'all') rows = rows.filter(item => getQuadrantCode(item) === quadrantFilter);
+
+            setText('tableCount', nInt(rows.length));
+            const totalP = Math.ceil(rows.length / pageSize) || 1;
+            if (page > totalP) page = totalP;
+            setText('currentPage', page);
+            setText('totalPages', nInt(totalP));
+            document.getElementById('btnPrev').disabled = page <= 1;
+            document.getElementById('btnNext').disabled = page >= totalP;
+
+            const tbody = document.getElementById('catalogTableBody');
+            if (!rows.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">No hay títulos que coincidan con los filtros seleccionados.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = rows.slice((page - 1) * pageSize, page * pageSize).map(item => {
+                const q = QUADRANTS[getQuadrantCode(item)];
+                const isMovie = item.type === 'Movie';
+                const rated = isRated(item);
+                return `
+                    <tr onclick="openModal('${item.id}')" class="hover:bg-surfaceHover/80 transition-colors cursor-pointer">
+                        <td class="py-2.5 px-4 font-semibold text-white">${escapeHtml(item.title)}</td>
+                        <td class="py-2.5 px-4">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-medium ${isMovie ? 'bg-slate-800 text-slate-300' : 'bg-cyanAccent/15 text-cyanAccent'}">${isMovie ? 'Película' : 'Serie TV'}</span>
+                        </td>
+                        <td class="py-2.5 px-4 text-slate-400 truncate max-w-[200px]">${escapeHtml(item.genres)}</td>
+                        <td class="py-2.5 px-4 text-center text-slate-400">${item.year}</td>
+                        <td class="py-2.5 px-4 text-right font-mono text-cyanAccent">${nf(item.popularity)}</td>
+                        <td class="py-2.5 px-4 text-right font-bold ${rated && item.rating >= UMBRAL_JOYA ? 'text-emeraldAccent' : !rated ? 'text-slate-500' : 'text-slate-200'}">${rated ? '★ ' + nf(item.rating) : 'S/V'}</td>
+                        <td class="py-2.5 px-4 text-center">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${q.cls}">${q.label}</span>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function changePage(delta) {
+            page += delta;
+            renderTable();
+        }
+
+        // ---------- Gráficos ----------
+        function initCharts() {
+            Chart.defaults.color = '#94A3B8';
+            Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+            const grid = { color: '#1E2533' };
+            const tierTooltip = chartKey => ({
+                callbacks: { afterLabel: ctx => charts[chartKey].$tiers ? charts[chartKey].$tiers[ctx.dataIndex] : '' }
+            });
+
+            // 1. Evolución anual: barras, un solo eje
+            charts.execTimeline = new Chart(document.getElementById('chartExecTimeline'), {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: '', data: [], backgroundColor: '#06B6D4', borderRadius: 4 }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { min: 0, grid, title: { display: true, text: '', font: { size: 10 } } }
+                    }
+                }
+            });
+
+            // 2. Volumen vs popularidad por formato (dinámico)
+            charts.execFormat = new Chart(document.getElementById('chartExecFormatCompare'), {
+                type: 'bar',
+                data: {
+                    labels: ['Series TV', 'Películas'],
+                    datasets: [
+                        { label: '% de títulos', data: [], backgroundColor: '#475569', borderRadius: 6 },
+                        { label: '% de popularidad acumulada', data: [], backgroundColor: '#06B6D4', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+                        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${pct(ctx.raw)}` } }
+                    },
+                    scales: { x: { grid: { display: false } }, y: { min: 0, max: 100, grid, ticks: { callback: v => v + '%' } } }
+                }
+            });
+
+            // 3. Acierto por categoría (semáforo con forma + texto)
+            charts.portfolioHit = new Chart(document.getElementById('chartPortfolioHitRate'), {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: '% títulos ≥7,0★', data: [], backgroundColor: [], borderRadius: 6, barThickness: 15 }] },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: tierTooltip('portfolioHit') },
+                    scales: { x: { min: 0, max: 80, grid, ticks: { callback: v => v + '%' } }, y: { grid: { display: false } } }
+                }
+            });
+
+            // 4. Popularidad por categoría
+            charts.portfolioPop = new Chart(document.getElementById('chartPortfolioPop'), {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: 'Popularidad media', data: [], backgroundColor: [], borderRadius: 6, barThickness: 15 }] },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: tierTooltip('portfolioPop') },
+                    scales: { x: { min: 0, grid }, y: { grid: { display: false } } }
+                }
+            });
+
+            // 5. Calidad evaluados vs bruta (eje completo 0–10)
+            charts.qualityCompare = new Chart(document.getElementById('chartQualityCompare'), {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        { label: 'Evaluados (con votos)', data: [], backgroundColor: '#10B981', borderRadius: 4 },
+                        { label: 'Bruta (sin votos = 0★)', data: [], backgroundColor: '#475569', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+                    scales: { x: { min: 0, max: 10, grid }, y: { grid: { display: false } } }
+                }
+            });
+
+            // 6. Idiomas: barras horizontales ordenadas
+            charts.langDist = new Chart(document.getElementById('chartLanguageDist'), {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: '% de títulos', data: [], backgroundColor: '#06B6D4', borderRadius: 4, barThickness: 14 }] },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: ctx => `${pct(ctx.raw)} · ${nInt(charts.langDist.$counts[ctx.dataIndex])} títulos` } }
+                    },
+                    scales: { x: { min: 0, grid, ticks: { callback: v => v + '%' } }, y: { grid: { display: false } } }
+                }
+            });
+
+            // 7. Matriz de curaduría
+            const quadrantPlugin = {
+                id: 'quadrantPlugin',
+                beforeDraw(chart) {
+                    const { ctx, chartArea: { left, right, top, bottom }, scales: { x, y } } = chart;
+                    const x75 = x.getPixelForValue(UMBRAL_JOYA);
+                    const yMed = y.getPixelForValue(POP_CUTOFF);
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(left, top, right - left, bottom - top);
+                    ctx.clip();
+                    ctx.fillStyle = 'rgba(245, 158, 11, 0.10)';
+                    ctx.fillRect(x75, yMed, right - x75, bottom - yMed);
+                    ctx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
+                    ctx.setLineDash([4, 4]);
+                    ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(x75, top); ctx.lineTo(x75, bottom); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(left, yMed); ctx.lineTo(right, yMed); ctx.stroke();
+                    ctx.restore();
+                }
+            };
+
+            charts.curationScatter = new Chart(document.getElementById('chartCurationScatter'), {
+                type: 'scatter',
+                data: { datasets: [{ label: 'Títulos', data: [], pointRadius: 4, pointHoverRadius: 7, borderWidth: 1.5 }] },
+                plugins: [quadrantPlugin],
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    onClick: (event, elements) => {
+                        if (elements && elements.length > 0) {
+                            const pt = charts.curationScatter.data.datasets[0].data[elements[0].index];
+                            if (pt && pt.id) openModal(pt.id);
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: ctx => `${ctx.raw.title} · ★ ${nf(ctx.raw.x)} | Pop: ${nf(ctx.raw.realPop)} · ${ctx.raw.q.label}` } },
+                        zoom: {
+                            pan: { enabled: true, mode: 'xy' },
+                            zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'xy' },
+                            limits: { x: { min: 0, max: 10 }, y: { min: 0, max: 300 } }
+                        }
+                    },
+                    scales: {
+                        x: { min: 2, max: 10, grid, title: { display: true, text: 'Calidad percibida (0–10★)', font: { size: 11 } } },
+                        y: { min: 0, max: 250, grid, title: { display: true, text: 'Popularidad (escala visual hasta 250)', font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        function zoomScatter(factor) {
+            if (charts.curationScatter && charts.curationScatter.zoom) charts.curationScatter.zoom(factor);
+        }
+
+        function resetScatterZoom() {
+            const c = charts.curationScatter;
+            if (!c) return;
+            if (c.resetZoom) c.resetZoom();
+            Object.assign(c.options.scales.x, { min: 2, max: 10 });
+            Object.assign(c.options.scales.y, { min: 0, max: 250 });
+            c.update();
+        }
+
+        function focusGemsZone() {
+            const c = charts.curationScatter;
+            if (!c) return;
+            Object.assign(c.options.scales.x, { min: 7.3, max: 10 });
+            Object.assign(c.options.scales.y, { min: 0, max: Math.ceil(POP_CUTOFF * 1.2) });
+            c.update();
+        }
+
+        // ---------- Navegación, popover y modal ----------
+        function switchTab(tabId) {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-brandRed', 'text-white');
+                btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-surfaceHover');
+            });
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-brandRed', 'text-white');
+                activeBtn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-surfaceHover');
+            }
+            document.querySelectorAll('.view-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`view-${tabId}`);
+            if (target) target.classList.remove('hidden');
+            setTimeout(() => Object.values(charts).forEach(c => c.resize()), 40);
+        }
+
+        function openInfoPopover(event, title, body) {
+            event.stopPropagation();
+            const pop = document.getElementById('infoPopover');
+            document.getElementById('popoverTitle').innerText = title;
+            document.getElementById('popoverBody').innerText = body;
+            pop.classList.remove('hidden');
+            const rect = event.currentTarget.getBoundingClientRect();
+            let left = rect.left + rect.width / 2 - pop.offsetWidth / 2;
+            left = Math.max(12, Math.min(left, window.innerWidth - pop.offsetWidth - 12));
+            let top = rect.bottom + 8;
+            if (top + pop.offsetHeight > window.innerHeight - 12) top = Math.max(12, rect.top - pop.offsetHeight - 8);
+            pop.style.left = `${left}px`;
+            pop.style.top = `${top}px`;
+        }
+
+        function closeInfoPopover() {
+            document.getElementById('infoPopover').classList.add('hidden');
+        }
+
+        document.addEventListener('click', e => {
+            const pop = document.getElementById('infoPopover');
+            if (!pop.classList.contains('hidden') && !pop.contains(e.target)) closeInfoPopover();
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') { closeInfoPopover(); closeModal(); }
+        });
+
+        function openModal(id) {
+            const item = fullDataset.find(d => String(d.id) === String(id));
+            if (!item) return;
+            const code = getQuadrantCode(item);
+            const q = QUADRANTS[code];
+            const rated = isRated(item);
+            const action = {
+                gem: 'Destacar en carrusel «Aclamadas por la Audiencia» en portada para acelerar su descubrimiento.',
+                star: 'Mantener en portada principal y priorizar renovación de derechos y contenido relacionado.',
+                review: 'No renovar licencia al vencimiento y retirar de recomendaciones automáticas.',
+                std: 'Mantener en rotación estándar del catálogo.',
+                unrated: 'Sin votos suficientes: esperar evaluación antes de decidir.'
+            }[code];
+            document.getElementById('modalContent').innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${q.cls}">${q.label}</span>
+                        <span class="text-xs text-slate-400">${item.type === 'Movie' ? 'Película' : 'Serie TV'} · ${item.year} · ${escapeHtml(item.language)}</span>
+                    </div>
+                    <h3 class="text-xl font-extrabold text-white">${escapeHtml(item.title)}</h3>
+                    <p class="text-xs text-slate-400">Géneros: <strong class="text-slate-200">${escapeHtml(item.genres)}</strong></p>
+                    <div class="grid grid-cols-3 gap-3 bg-canvas p-4 rounded-xl border border-borderSubtle text-center">
+                        <div><span class="text-[11px] text-slate-500 block">Calidad</span><strong class="text-lg font-extrabold text-emeraldAccent">${rated ? '★ ' + nf(item.rating) : 'S/V'}</strong></div>
+                        <div><span class="text-[11px] text-slate-500 block">Popularidad</span><strong class="text-lg font-extrabold text-cyanAccent">${nf(item.popularity)}</strong></div>
+                        <div><span class="text-[11px] text-slate-500 block">Votos</span><strong class="text-lg font-extrabold text-white">${nInt(item.votes)}</strong></div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-brandRed/10 border border-brandRed/30 text-xs text-slate-300 leading-relaxed">
+                        <strong class="text-white block mb-1">Acción recomendada:</strong>${action}
+                    </div>
+                </div>`;
+            document.getElementById('itemModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('itemModal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
