@@ -31,7 +31,7 @@ Otros ajustes para que las cifras sean defendibles: se eliminan 9 duplicados (31
 | Family bruto 5,98★ | 5,97★ |
 | Action & Adventure TV 66,8% | 66,7% |
 
-Se mantienen: multiplicador 3,2×, 76,1% de la popularidad acumulada en Series, acierto Sci-Fi TV 67,4%, Horror 6,9%, Thriller 13,2%, Animation 59,0%, inglés 43,7%.
+Se mantienen: multiplicador 3,3× (popularidad mediana; con la media sería 3,2×), 76,1% de la popularidad acumulada en Series, acierto Sci-Fi TV 67,4%, Horror 6,9%, Thriller 13,2%, Animation 59,0%, inglés 43,7%.
 
 ## 3. Textos a reemplazar en la presentación (PDF/Canva)
 

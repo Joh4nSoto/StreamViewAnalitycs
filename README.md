@@ -15,11 +15,16 @@ notebooks/
   02_metricas.ipynb     cálculo de cada cifra usada en el dashboard y el informe
 src/
   streamview.py         reglas de limpieza, segmentos y clasificación (fuente única)
+src/
+  infografia.py         genera la infografía con cifras calculadas
 dashboard/
-  index.html            dashboard interactivo
+  index.html            dashboard interactivo (funciona sin internet)
   data/catalogo.js      catálogo limpio que lee el dashboard, generado por el notebook 01
+  vendor/               copias locales de Chart.js, Tailwind, PapaParse y Lucide
+images/                 capturas de las 4 vistas del dashboard (respaldo si falla el navegador)
 docs/
-  entregables/          informe, presentación e infografía
+  entregables/          informe_ejecutivo (.docx y .pdf), infografía, presentación Ev3 original
+  guia_defensa.md       respuestas cortas para la defensa y guion de 10 minutos
   correcciones_feedback.md
 ```
 
@@ -31,7 +36,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/01_limpieza.ipynb
 jupyter nbconvert --to notebook --execute --inplace notebooks/02_metricas.ipynb
 ```
 
-Luego abrir `dashboard/index.html` en el navegador (funciona sin servidor). También acepta cargar los CSV a mano con el botón **Cargar CSVs**; se aplican las mismas reglas de limpieza.
+Luego abrir `dashboard/index.html` en el navegador. No necesita servidor ni internet: las librerías están en `dashboard/vendor/` y los datos en `dashboard/data/catalogo.js`. Si el equipo de la presentación falla, las capturas de `images/` muestran las cuatro vistas. También acepta cargar los CSV a mano con el botón **Cargar CSVs**; se aplican las mismas reglas de limpieza.
 
 ## Datos y reglas
 
@@ -40,8 +45,37 @@ Luego abrir `dashboard/index.html` en el navegador (funciona sin servidor). Tamb
 - Limpieza: se eliminan 9 duplicados (`show_id` + formato), quedan **31.991 títulos únicos**. Un título está *evaluado* si tiene votos y nota mayor a 0.
 - **Acierto:** % de títulos de un segmento con nota ≥ 7,0★ (los no evaluados cuentan como no acierto).
 - **Multi-género:** un título puede pertenecer a varios géneros. *Presencia* es el % de títulos que incluyen un género (no suma 100%). *Peso en inventario* reparte cada título entre sus géneros (sí suma 100%).
-- **Semáforo de segmentos:** ▲ alto (acierto ≥ 42% o popularidad media ≥ 45), ▼ bajo retorno (acierto < 20% y popularidad < 30), ● medio (resto). Depende del rendimiento, no del tamaño.
+- **Popularidad:** se usa la **mediana** porque la distribución es asimétrica. Mediana del catálogo: 22,07. Series 36,2 vs Películas 10,9 (3,3×).
+- **Semáforo de segmentos:** ▲ alto (acierto ≥ 42% y popularidad mediana ≥ mediana del catálogo), ▼ bajo retorno (acierto < 20% y popularidad mediana bajo la del catálogo), ● medio (resto). Depende del rendimiento, no del tamaño, y se lee sin color por la forma del ícono.
 - **Cuadrantes de curaduría:** ✦ joya oculta (≥ 7,5★ y popularidad bajo la mediana), ▲ líder (≥ 7,5★ y popularidad sobre la mediana), ✕ depurar (< 5,5★), ● estándar, ○ sin evaluar.
+
+## Acciones, dato que las respalda e impacto
+
+**■ Calculado** = simulación sobre el catálogo actual (`sv.impacto_acciones`, notebook 02, sección 8). **◆ Hipótesis** = efecto en audiencia; la base no tiene reproducciones, así que se mide después de aplicar la acción.
+
+| Acción | Dato que la respalda | Impacto |
+|---|---|---|
+| Depurar 4.105 títulos bajo 5,5★ | 15,0% de los 27.414 evaluados | ■ Nota media 6,63★ → 7,02★; acierto 36,0% → 41,3% |
+| Depurar Drama, sin recorte general | Acierto Drama 40,8% vs 36,0% del catálogo; 1.496 títulos bajo 5,5★ | ■ Acierto Drama 40,8% → 45,4% |
+| Activar 1.764 joyas ocultas | Nota media 8,12★; popularidad mediana 14,2 vs 45,8 de los líderes | ◆ Más reproducciones. Medir clics del carrusel |
+| Priorizar Sci-Fi/Action TV, Animation y Family | Acierto 53,8% (n = 7.543) | ◆ Mejor acierto en compras nuevas |
+| Reducir Thriller y Horror | Acierto 13,2% (n = 3.769) y 6,9% (n = 2.425) | ◆ Menos compras de bajo retorno |
+| Nota mínima 7,0★ en nuevas películas | Acierto Películas bajo el de Series | ◆ Medir acierto de lo adquirido |
+
+## Mapa de la rúbrica
+
+| Apartado | Dónde está |
+|---|---|
+| 1. Problema, audiencia y objetivos | Informe §1–3 · Presentación lámina 2 |
+| 2. Fuentes, integración y variables | Notebook 01 · Informe §4 · Lámina «Dos fuentes, una base limpia» |
+| 3. EDA | Notebook 02 · Informe §5 · Lámina «Qué muestran los datos» |
+| 4. Visualizaciones y por qué | Informe §6 · Lámina «Cada gráfico responde una pregunta» |
+| 5. Dashboard: KPIs, filtros, navegación | `dashboard/` · `images/` · Informe §8 · Lámina «Dashboard» |
+| 6. Storytelling | Informe §7 · Lámina «La historia para la Gerencia» · Infografía |
+| 7. Evaluación crítica | Informe §9 · Lámina «Evaluación crítica» |
+| 8. Conclusiones y recomendaciones | Informe §10 · Láminas de conclusiones y acciones · Tabla de acciones del dashboard |
+
+Las cifras de informe, presentación, infografía y dashboard salen de `src/streamview.py`.
 
 ## Limitaciones
 
