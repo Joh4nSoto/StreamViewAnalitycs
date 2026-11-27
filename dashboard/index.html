@@ -195,7 +195,6 @@
                             <span id="kpi-exec-drama" class="text-3xl font-extrabold text-amberAccent">—</span>
                             <span class="text-xs text-slate-300">de los títulos incluye Drama</span>
                         </div>
-                        <p id="kpi-exec-drama-sub" class="text-[11px] text-slate-400 mt-1"></p>
                     </div>
                     <div class="mt-3 pt-2.5 border-t border-borderSubtle/70 text-[11px] leading-snug text-slate-200">
                         <span class="font-bold text-amberAccent uppercase tracking-wider">Acción:</span> No recortar Drama en bloque: depurar sus <span id="kpi-exec-drama-dep">—</span> títulos bajo 5,5★ y curar el resto por subgénero.
@@ -950,7 +949,6 @@
 
             // KPI 3: Drama (presencia vs peso)
             setText('kpi-exec-drama', pct(S.drama.presence));
-            setText('kpi-exec-drama-sub', `Peso real en inventario: ${pct(S.drama.weight)} · acierto ${pct(S.drama.hit)} vs ${pct(catHit)} del catálogo`);
             setText('kpi-exec-drama-dep', nInt(S.drama.depurar));
 
             // Cuadrantes
