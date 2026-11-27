@@ -1002,7 +1002,7 @@
             setText('formatTitle', tv.length && mov.length
                 ? (popShare[0] >= vol[0] ? `Series TV concentran ${pct(popShare[0], 0)} de la popularidad con ${pct(vol[0], 0)} de los títulos` : `Películas concentran ${pct(popShare[1], 0)} de la popularidad con ${pct(vol[1], 0)} de los títulos`)
                 : 'Volumen vs. popularidad por formato');
-            setText('formatSubtitle', n ? `n = ${nInt(tv.length)} series y ${nInt(mov.length)} películas. El 50/50 de volumen viene del diseño de la muestra.` : 'Sin títulos en el filtro actual');
+            setText('formatSubtitle', n ? 'El 50/50 de volumen viene del diseño de la muestra.' : 'Sin títulos en el filtro actual');
         }
 
         function setTimelineMetric(m) {
