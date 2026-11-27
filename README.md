@@ -35,6 +35,7 @@ pip install -r requirements.txt
 jupyter nbconvert --to notebook --execute --inplace notebooks/01_limpieza.ipynb
 jupyter nbconvert --to notebook --execute --inplace notebooks/02_metricas.ipynb
 python src/graficos_eda.py
+python src/infografia.py
 ```
 
 Luego abrir `dashboard/index.html` en el navegador. No necesita servidor ni internet: las librerías están en `dashboard/vendor/` y los datos en `dashboard/data/catalogo.js`. Si el equipo de la presentación falla, las capturas de `images/` muestran las cuatro vistas. También acepta cargar los CSV a mano con el botón **Cargar CSVs**; se aplican las mismas reglas de limpieza.
