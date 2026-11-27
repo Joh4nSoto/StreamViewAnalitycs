@@ -16,13 +16,14 @@ notebooks/
 src/
   streamview.py         reglas de limpieza, segmentos y clasificación (fuente única)
   infografia.py         genera la infografía con cifras calculadas
+  graficos_eda.py       genera los gráficos del análisis exploratorio del informe
 dashboard/
   index.html            dashboard interactivo (funciona sin internet)
   data/catalogo.js      catálogo limpio que lee el dashboard, generado por el notebook 01
   vendor/               copias locales de Chart.js, Tailwind, PapaParse y Lucide
 images/                 capturas de las 4 vistas del dashboard (respaldo si falla el navegador)
 docs/
-  entregables/          informe_ejecutivo (.docx y .pdf), infografía y presentación de la defensa (exportada de Canva)
+  entregables/          informe_ejecutivo (.docx y .pdf), infografía y gráficos del EDA (la presentación de la defensa está en Canva)
   guia_defensa.md       respuestas cortas para la defensa y guion de 10 minutos
   correcciones_feedback.md
 ```
@@ -33,6 +34,7 @@ docs/
 pip install -r requirements.txt
 jupyter nbconvert --to notebook --execute --inplace notebooks/01_limpieza.ipynb
 jupyter nbconvert --to notebook --execute --inplace notebooks/02_metricas.ipynb
+python src/graficos_eda.py
 ```
 
 Luego abrir `dashboard/index.html` en el navegador. No necesita servidor ni internet: las librerías están en `dashboard/vendor/` y los datos en `dashboard/data/catalogo.js`. Si el equipo de la presentación falla, las capturas de `images/` muestran las cuatro vistas. También acepta cargar los CSV a mano con el botón **Cargar CSVs**; se aplican las mismas reglas de limpieza.
@@ -66,7 +68,7 @@ Luego abrir `dashboard/index.html` en el navegador. No necesita servidor ni inte
 |---|---|
 | 1. Problema, audiencia y objetivos | Informe §1–3 · Presentación lámina 2 |
 | 2. Fuentes, integración y variables | Notebook 01 · Informe §4 · Lámina «Dos fuentes, una base limpia» |
-| 3. EDA | Notebook 02 · Informe §5 · Lámina «Qué muestran los datos» |
+| 3. EDA | Notebook 02 · Informe §5 (figuras 1–5) · Lámina «Qué muestran los datos» |
 | 4. Visualizaciones y por qué | Informe §6 · Lámina «Cada gráfico responde una pregunta» |
 | 5. Dashboard: KPIs, filtros, navegación | `dashboard/` · `images/` · Informe §8 · Lámina «Dashboard» |
 | 6. Storytelling | Informe §7 · Lámina «La historia para la Gerencia» · Infografía |
@@ -75,6 +77,11 @@ Luego abrir `dashboard/index.html` en el navegador. No necesita servidor ni inte
 
 Las cifras de informe, presentación, infografía y dashboard salen de `src/streamview.py`.
 
-## Limitaciones
+## Limitaciones y sesgos
 
-No hay datos de reproducción, retención ni costos de licencias. La popularidad es una métrica de la fuente, no de visualizaciones en la plataforma. El 68% de los títulos de 2025 aún no tiene votos.
+- **Sin consumo real:** no hay reproducciones, retención ni costos de licencias. La popularidad es un índice de la fuente, no visualizaciones en la plataforma; por eso el efecto en audiencia de cada acción queda como hipótesis.
+- **Títulos sin votos:** 4.577 títulos (14,3%) no tienen votos y el 80,4% de ellos son Series. Se excluyen de las notas medias y cuentan como no acierto, lo que castiga a los segmentos con más estrenos recientes.
+- **2025 incompleto:** el 68,4% de los títulos de 2025 aún no tiene votos (frente a 7–16% en 2010–2024), así que sus cifras son preliminares (la infografía lo marca con línea punteada).
+- **Muestra diseñada:** 1.000 películas y 1.000 series por año, así que el 50/50 entre formatos y el volumen anual no representan el catálogo real.
+- **Multi-género:** un título cuenta en cada género que tiene, por eso la presencia no suma 100%.
+- **Idioma:** el 43,7% de los títulos está en inglés, lo que limita las conclusiones por región.
