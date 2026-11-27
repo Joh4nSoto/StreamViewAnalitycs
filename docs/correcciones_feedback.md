@@ -11,7 +11,7 @@ Todas las cifras salen de `notebooks/02_metricas.ipynb`.
 | Recomendación "reducir Drama 20%" | Se reemplaza. El acierto de Drama (40,8%) está sobre el promedio del catálogo (36,0%), así que no hay base para un recorte general. Acción nueva: depurar los 1.496 títulos de Drama bajo 5,5★ y curar el resto por subgénero. |
 | Gráfico de doble eje | Se cambió por barras con un solo eje y selector *Popularidad / Calificación*. La popularidad anual usa mediana, porque pocos títulos extremos inflan la media (2024: media 72,0, mediana 31,2). |
 | Dona de idiomas | Se cambió por barras horizontales ordenadas (top 8, en % de títulos). |
-| Semáforo solo por color | Cada segmento lleva forma y texto: ▲ Alto rendimiento, ● Rendimiento medio, ▼ Bajo retorno. La matriz de curaduría usa formas distintas por cuadrante (✦ ▲ ● ✕) con leyenda. |
+| Semáforo solo por color | Cada segmento lleva forma y texto: ▲ Alto rendimiento, ● Rendimiento medio, ▼ Bajo retorno. Tarjetas y tabla de curaduría llevan símbolo por cuadrante (✦ ▲ ✕); en la matriz todos los puntos son círculos, con leyenda y líneas de corte. |
 | Falta estructura de proyecto | Se agregó README, `requirements.txt`, notebooks de limpieza y métricas, `src/streamview.py` y carpetas `data/raw`, `data/processed`, `dashboard`, `docs`. |
 
 Otros ajustes para que las cifras sean defendibles: se eliminan 9 duplicados (31.991 títulos únicos), el eje de calificación del gráfico de calidad parte en 0 y los textos explicativos ya no contienen cifras fijas.

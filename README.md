@@ -15,7 +15,6 @@ notebooks/
   02_metricas.ipynb     cálculo de cada cifra usada en el dashboard y el informe
 src/
   streamview.py         reglas de limpieza, segmentos y clasificación (fuente única)
-src/
   infografia.py         genera la infografía con cifras calculadas
 dashboard/
   index.html            dashboard interactivo (funciona sin internet)
@@ -23,7 +22,7 @@ dashboard/
   vendor/               copias locales de Chart.js, Tailwind, PapaParse y Lucide
 images/                 capturas de las 4 vistas del dashboard (respaldo si falla el navegador)
 docs/
-  entregables/          informe_ejecutivo (.docx y .pdf), infografía, presentación Ev3 original
+  entregables/          informe_ejecutivo (.docx y .pdf), infografía y presentación de la defensa (exportada de Canva)
   guia_defensa.md       respuestas cortas para la defensa y guion de 10 minutos
   correcciones_feedback.md
 ```
@@ -47,7 +46,7 @@ Luego abrir `dashboard/index.html` en el navegador. No necesita servidor ni inte
 - **Multi-género:** un título puede pertenecer a varios géneros. *Presencia* es el % de títulos que incluyen un género (no suma 100%). *Peso en inventario* reparte cada título entre sus géneros (sí suma 100%).
 - **Popularidad:** se usa la **mediana** porque la distribución es asimétrica. Mediana del catálogo: 22,07. Series 36,2 vs Películas 10,9 (3,3×).
 - **Semáforo de segmentos:** ▲ alto (acierto ≥ 42% y popularidad mediana ≥ mediana del catálogo), ▼ bajo retorno (acierto < 20% y popularidad mediana bajo la del catálogo), ● medio (resto). Depende del rendimiento, no del tamaño, y se lee sin color por la forma del ícono.
-- **Cuadrantes de curaduría:** ✦ joya oculta (≥ 7,5★ y popularidad bajo la mediana), ▲ líder (≥ 7,5★ y popularidad sobre la mediana), ✕ depurar (< 5,5★), ● estándar, ○ sin evaluar.
+- **Cuadrantes de curaduría:** ✦ joya oculta (≥ 7,5★ y popularidad bajo la mediana), ▲ líder (≥ 7,5★ y popularidad sobre la mediana), ✕ depurar (< 5,5★), ● estándar, ○ sin evaluar. Tarjetas y tabla usan estos símbolos; en la matriz todos los puntos son círculos y el cuadrante se lee por color, leyenda y posición respecto de las líneas de corte.
 
 ## Acciones, dato que las respalda e impacto
 
@@ -60,7 +59,6 @@ Luego abrir `dashboard/index.html` en el navegador. No necesita servidor ni inte
 | Activar 1.764 joyas ocultas | Nota media 8,12★; popularidad mediana 14,2 vs 45,8 de los líderes | ◆ Más reproducciones. Medir clics del carrusel |
 | Priorizar Sci-Fi/Action TV, Animation y Family | Acierto 53,8% (n = 7.543) | ◆ Mejor acierto en compras nuevas |
 | Reducir Thriller y Horror | Acierto 13,2% (n = 3.769) y 6,9% (n = 2.425) | ◆ Menos compras de bajo retorno |
-| Nota mínima 7,0★ en nuevas películas | Acierto Películas bajo el de Series | ◆ Medir acierto de lo adquirido |
 
 ## Mapa de la rúbrica
 

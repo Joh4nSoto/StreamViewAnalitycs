@@ -36,8 +36,16 @@ def main() -> Path:
     anual = ev.groupby("release_year").vote_average.mean()
     sin_votos_ult = 100 * (~df[df.release_year == anual.index.max()].evaluado).mean()
     x0, x1 = anual.index.min(), anual.index.max()
-    lo, hi = anual.min() - 0.1, anual.max() + 0.1
-    puntos = " ".join(f"{10 + 380 * (y - x0) / (x1 - x0):.1f},{70 - 60 * (v - lo) / (hi - lo):.1f}" for y, v in anual.items())
+    lo, hi = 6.0, 7.2  # escala fija con marcas visibles para no exagerar el alza
+    px = lambda y: 36 + 350 * (y - x0) / (x1 - x0)
+    py = lambda v: 66 - 56 * (v - lo) / (hi - lo)
+    puntos = " ".join(f"{px(y):.1f},{py(v):.1f}" for y, v in anual.items() if y < x1)
+    tramo_prel = f"{px(x1 - 1):.1f},{py(anual.loc[x1 - 1]):.1f} {px(x1):.1f},{py(anual.loc[x1]):.1f}"
+    marcas = "".join(
+        f'<line x1="36" x2="390" y1="{py(t):.1f}" y2="{py(t):.1f}" stroke="#222938"/>'
+        f'<text x="30" y="{py(t) + 3:.1f}" text-anchor="end" font-size="9" fill="#64748B">{n(t, 1)}★</text>'
+        for t in (6.0, 6.6, 7.2)
+    )
 
     icon = {"alto": "▲", "medio": "●", "bajo": "▼"}
     color = {"alto": "#10B981", "medio": "#64748B", "bajo": "#E50914"}
@@ -102,8 +110,8 @@ h2{{font-size:17px;font-weight:700;margin:4px 0 10px;color:#fff}}
   </div>
   <div class="card"><div class="k">TENDENCIA · CALIFICACIÓN MEDIA (EVALUADOS)</div>
    <h2>La nota media sube de {n(anual.iloc[0],2)}★ ({x0}) a {n(anual.loc[x1-1],2)}★ ({x1-1})</h2>
-   <svg width="100%" height="78" viewBox="0 0 400 78" preserveAspectRatio="none"><polyline points="{puntos}" fill="none" stroke="#F59E0B" stroke-width="2.5"/></svg>
-   <div class="sm">{x1}: {n(sin_votos_ult,1)}% de los títulos aún sin votos; su cifra es preliminar.</div>
+   <svg width="100%" height="84" viewBox="0 0 400 84">{marcas}<polyline points="{puntos}" fill="none" stroke="#F59E0B" stroke-width="2.5"/><polyline points="{tramo_prel}" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="4 3"/><text x="36" y="80" font-size="9" fill="#64748B">{x0}</text><text x="390" y="80" text-anchor="end" font-size="9" fill="#64748B">{x1}</text></svg>
+   <div class="sm">Línea punteada: {x1}, con {n(sin_votos_ult,1)}% de los títulos aún sin votos; su cifra es preliminar.</div>
   </div>
  </div>
  <div class="card"><div class="k">HALLAZGO 2 · PORTAFOLIO</div>
@@ -114,7 +122,7 @@ h2{{font-size:17px;font-weight:700;margin:4px 0 10px;color:#fff}}
   Drama está en el {n(drama.presencia_pct,1)}% de los títulos, pesa {n(drama.peso_inventario_pct,1)}% del inventario y acierta sobre el promedio.</div>
  </div>
  <div class="card"><div class="k">HALLAZGO 3 · CURADURÍA</div>
-  <h2>Calidad que nadie ve</h2>
+  <h2>Calidad con baja visibilidad</h2>
   <div class="q">
    <div class="qq" style="border-top-color:#F59E0B"><span>✦ Joyas ocultas</span><strong>{n(c['joya'])}</strong><span>≥7,5★ · pop &lt;{n(corte,1)}</span></div>
    <div class="qq" style="border-top-color:#10B981"><span>▲ Líderes</span><strong>{n(c['lider'])}</strong><span>≥7,5★ · pop ≥{n(corte,1)}</span></div>
