@@ -73,7 +73,7 @@ Luego abrir `dashboard/index.html` en el navegador. No necesita servidor ni inte
 | 5. Dashboard: KPIs, filtros, navegación | `dashboard/` · `images/` · Informe §8 · Lámina «Dashboard» |
 | 6. Storytelling | Informe §7 · Lámina «La historia para la Gerencia» · Infografía |
 | 7. Evaluación crítica | Informe §9 · Lámina «Evaluación crítica» |
-| 8. Conclusiones y recomendaciones | Informe §10 · Láminas de conclusiones y acciones · Tabla de acciones del dashboard |
+| 8. Conclusiones y recomendaciones | Informe §10 · Láminas de conclusiones y acciones · Informe §10.2 (tabla de acciones) |
 
 Las cifras de informe, presentación, infografía y dashboard salen de `src/streamview.py`.
 

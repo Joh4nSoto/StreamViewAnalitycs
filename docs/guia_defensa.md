@@ -10,7 +10,7 @@ Respuestas cortas, cada una con su dato y el gráfico donde se ve. Todas las cif
 | 1–2 | Dos fuentes, una base limpia | 32.000 registros → 31.991 títulos únicos. Una sola regla de limpieza para todo. |
 | 2–3 | Alcance y límites | No hay reproducciones ni costos: medimos interés (popularidad) y calidad (nota). |
 | 3–4 | Qué muestran los datos | Series: 50% de títulos, popularidad mediana 3,3× la de películas. Acierto 67,4% Sci-Fi TV vs 6,9% Horror. |
-| 4–6 | Dashboard (en vivo o `images/`) | Filtros globales, 4 vistas por rol, semáforo ▲ ● ▼, tabla de acciones. |
+| 4–6 | Dashboard (en vivo o `images/`) | Filtros globales, 4 vistas por rol, semáforo ▲ ● ▼, matriz de curaduría. |
 | 6–7 | Cada gráfico responde una pregunta | Por qué barras y no donas; por qué mediana. |
 | 7–8 | Narrativa y evaluación crítica | Qué ocurre, qué lo sustenta, qué limita, qué decidir. |
 | 8–10 | Conclusiones y acciones | Cada acción con su dato y su impacto, calculado o hipótesis. |

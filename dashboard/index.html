@@ -222,28 +222,6 @@
                 </div>
             </div>
 
-            <!-- Acciones: qué hacer, qué dato lo respalda y qué impacto se espera -->
-            <section class="bg-surface rounded-2xl border border-borderSubtle p-5">
-                <div class="flex flex-wrap items-end justify-between gap-2 mb-3">
-                    <div>
-                        <h3 id="actTitle" class="text-sm font-bold text-white">Cinco acciones respaldadas por datos</h3>
-                        <p class="text-[11px] text-slate-400">Cada cifra se recalcula con los filtros. <span class="text-emeraldAccent font-semibold">■ Calculado</span>: efecto simulado sobre el catálogo. <span class="text-amberAccent font-semibold">◆ Hipótesis</span>: efecto en la audiencia, aún no medido (la base no tiene reproducciones).</p>
-                    </div>
-                </div>
-                <div class="overflow-x-auto custom-scrollbar">
-                    <table class="w-full text-xs text-left">
-                        <thead class="text-[10px] uppercase tracking-wider text-slate-400 border-b border-borderSubtle">
-                            <tr>
-                                <th class="py-2 pr-3 w-[24%]">Acción</th>
-                                <th class="py-2 pr-3 w-[38%]">Dato que la respalda</th>
-                                <th class="py-2 w-[38%]">Impacto esperado</th>
-                            </tr>
-                        </thead>
-                        <tbody id="actionsBody" class="divide-y divide-borderSubtle/70 text-slate-300"></tbody>
-                    </table>
-                </div>
-            </section>
-
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <!-- Evolución anual: una métrica a la vez, un solo eje -->
                 <div class="lg:col-span-8 bg-surface p-5 rounded-2xl border border-borderSubtle flex flex-col justify-between">
@@ -643,10 +621,10 @@
                         <canvas id="chartCurationScatter"></canvas>
                     </div>
                     <div class="mt-2 flex flex-wrap gap-3 text-[11px] text-slate-300">
-                        <span><span class="text-amberAccent font-bold">✦</span> Joya oculta</span>
-                        <span><span class="text-emeraldAccent font-bold">▲</span> Líder</span>
+                        <span><span class="text-amberAccent font-bold">●</span> Joya oculta</span>
+                        <span><span class="text-emeraldAccent font-bold">●</span> Líder</span>
                         <span><span class="text-slate-400 font-bold">●</span> Estándar</span>
-                        <span><span class="text-brandRed font-bold">✕</span> Depurar</span>
+                        <span><span class="text-brandRed font-bold">●</span> Depurar</span>
                     </div>
                 </div>
 
@@ -964,7 +942,7 @@
             const tvPop = median(tv.map(d => d.popularity));
             const movPop = median(mov.map(d => d.popularity));
             setText('kpi-exec-mult', (tvPop > 0 && movPop > 0) ? nf(tvPop / movPop) + '×' : 'N/A');
-            setText('kpi-exec-mult-sub', `${nf(tvPop)} vs ${nf(movPop)} de popularidad mediana (n = ${nInt(tv.length)} / ${nInt(mov.length)})`);
+            setText('kpi-exec-mult-sub', `${nf(tvPop)} vs ${nf(movPop)} de popularidad mediana`);
 
             // KPI 2: acierto Sci-Fi TV vs Horror
             setText('kpi-exec-hit-top', S.scifi.n ? pct(S.scifi.hit) : 'N/A');
@@ -1006,51 +984,11 @@
             setText('q-fam', S.family.n ? nf(S.family.ratVoted, 2) + '★' : 'N/A');
             setText('q-fam-sub', S.family.n ? `vs ${nf(S.family.ratAll, 2)}★ bruto` : '');
 
-            renderActions(data, S, counts, catHit);
             updateTimeline();
             updateFormatChart(n, tv, mov);
             updateSegmentCharts(segs.filter(s => s.n > 0));
             updateLanguageChart(n);
             updateScatter();
-        }
-
-        // Acción → dato que la respalda → impacto (calculado sobre el catálogo o hipótesis a medir)
-        function renderActions(data, S, counts, catHit) {
-            const rated = data.filter(isRated);
-            const keep = rated.filter(d => d.rating >= UMBRAL_DEPURAR);
-            const hitOf = arr => arr.length ? 100 * arr.filter(isHit).length / arr.length : 0;
-            const notDep = data.filter(d => getQuadrantCode(d) !== 'review');
-            const drama = data.filter(SEG_BY_KEY.drama.fn);
-            const dramaKeep = drama.filter(d => !(isRated(d) && d.rating < UMBRAL_DEPURAR));
-            const gems = data.filter(d => getQuadrantCode(d) === 'gem');
-            const stars = data.filter(d => getQuadrantCode(d) === 'star');
-            const prior = data.filter(d => ['scifi', 'actiontv', 'animation', 'family'].some(k => SEG_BY_KEY[k].fn(d)));
-            const ref = data.length === fullDataset.length ? 'del catálogo' : 'del filtro actual';
-            const calc = t => `<span class="text-emeraldAccent font-semibold">■ Calculado:</span> ${t}`;
-            const hyp = t => `<span class="text-amberAccent font-semibold">◆ Hipótesis:</span> ${t}`;
-            const rows = [];
-            if (counts.review) rows.push(['✕ Depurar títulos bajo 5,5★',
-                `${nInt(counts.review)} títulos evaluados bajo 5,5★ (${pct(100 * counts.review / (rated.length || 1))} de los evaluados).`,
-                calc(`nota media evaluada ${nf(mean(rated.map(d => d.rating)), 2)}★ → ${nf(mean(keep.map(d => d.rating)), 2)}★; acierto ${pct(catHit)} → ${pct(hitOf(notDep))}.`)]);
-            if (gems.length) rows.push(['✦ Destacar joyas ocultas en portada',
-                `${nInt(gems.length)} títulos ≥7,5★ (media ${nf(mean(gems.map(d => d.rating)), 2)}★) con popularidad mediana ${nf(median(gems.map(d => d.popularity)))}${stars.length ? `, frente a ${nf(median(stars.map(d => d.popularity)))} de los líderes` : ''}.`,
-                hyp('más reproducciones de títulos bien calificados. Se mide con clics y reproducciones del carrusel.')]);
-            if (drama.length) rows.push(['● Depurar Drama bajo 5,5★, sin recorte general',
-                `Acierto de Drama ${pct(S.drama.hit)} vs ${pct(catHit)} ${ref}; ${nInt(S.drama.depurar)} títulos de Drama bajo 5,5★.`,
-                calc(`acierto de Drama ${pct(S.drama.hit)} → ${pct(hitOf(dramaKeep))} sin recortar sus títulos bien evaluados.`)]);
-            if (prior.length) rows.push(['▲ Priorizar Series TV Sci-Fi y Action, Animation y Family',
-                `Acierto del grupo ${pct(hitOf(prior))} vs ${pct(catHit)} ${ref} (n = ${nInt(prior.length)}).`,
-                hyp('más títulos bien calificados por licencia. Se mide con el acierto de las nuevas adquisiciones.')]);
-            if (S.thriller.n || S.horror.n) rows.push(['▼ Reducir licencias nuevas de Thriller y Horror',
-                `Acierto Thriller ${pct(S.thriller.hit)} (n = ${nInt(S.thriller.n)}) y Horror ${pct(S.horror.hit)} (n = ${nInt(S.horror.n)}).`,
-                hyp('menos inventario de bajo retorno. Se mide con el acierto y la popularidad de lo que se renueve.')]);
-            setText('actTitle', rows.length ? `${rows.length === 5 ? 'Cinco' : rows.length} acciones respaldadas por datos` : 'Sin acciones aplicables al filtro actual');
-            document.getElementById('actionsBody').innerHTML = rows.map(r => `
-                <tr>
-                    <td class="py-2.5 pr-3 font-semibold text-white align-top">${r[0]}</td>
-                    <td class="py-2.5 pr-3 align-top">${r[1]}</td>
-                    <td class="py-2.5 align-top">${r[2]}</td>
-                </tr>`).join('');
         }
 
         function updateFormatChart(n, tv, mov) {
@@ -1176,8 +1114,8 @@
             ds.data = pts;
             ds.pointBackgroundColor = pts.map(p => p.q.color);
             ds.pointBorderColor = pts.map(p => p.q.color);
-            ds.pointStyle = pts.map(p => p.q.style);
-            ds.pointRadius = pts.map(p => p.q.radius);
+            ds.pointStyle = 'circle';
+            ds.pointRadius = 4;
             charts.curationScatter.update();
             const g = rated.filter(d => getQuadrantCode(d) === 'gem').length;
             setText('scatterTitle', g ? `${nInt(g)} títulos ≥7,5★ están bajo la mediana de popularidad: son la oportunidad de portada` : 'Matriz de curaduría: calidad percibida vs. popularidad');
