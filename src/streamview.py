@@ -113,11 +113,16 @@ def cuadrante(df: pd.DataFrame, corte: float) -> pd.Series:
     return pd.Series(out, index=df.index)
 
 
-def semaforo(acierto: float, pop_media: float) -> str:
-    """Clasificación de segmentos por rendimiento (no por tamaño)."""
-    if acierto >= 42.0 or pop_media >= 45.0:
+def semaforo(acierto: float, pop_mediana: float, corte: float) -> str:
+    """Clasificación de segmentos por rendimiento (no por tamaño).
+
+    Alto: acierto >= 42% (6 pp sobre el catálogo) y popularidad mediana >= mediana del catálogo.
+    Bajo: acierto < 20% y popularidad mediana bajo la mediana del catálogo.
+    Se usa la mediana porque la popularidad es muy asimétrica.
+    """
+    if acierto >= 42.0 and pop_mediana >= corte:
         return "alto"
-    if acierto < 20.0 and pop_media < 30.0:
+    if acierto < 20.0 and pop_mediana < corte:
         return "bajo"
     return "medio"
 
@@ -125,6 +130,7 @@ def semaforo(acierto: float, pop_media: float) -> str:
 def metricas_segmentos(df: pd.DataFrame) -> pd.DataFrame:
     filas = []
     n = len(df)
+    corte = corte_popularidad(df)
     peso = df["n_generos"].replace(0, np.nan)
     for nombre, regla in SEGMENTOS.items():
         mask = df.apply(regla, axis=1)
@@ -132,6 +138,7 @@ def metricas_segmentos(df: pd.DataFrame) -> pd.DataFrame:
         ev = sub[sub["evaluado"]]
         acierto = 100 * (sub["evaluado"] & (sub["vote_average"] >= UMBRAL_ACIERTO)).mean()
         pop = sub["popularity"].mean()
+        pop_med = sub["popularity"].median()
         filas.append({
             "segmento": nombre,
             "titulos": len(sub),
@@ -140,13 +147,54 @@ def metricas_segmentos(df: pd.DataFrame) -> pd.DataFrame:
             "solo_ese_genero": int((sub["n_generos"] == 1).sum()),
             "acierto_pct": acierto,
             "pop_media": pop,
+            "pop_mediana": pop_med,
             "nota_evaluados": ev["vote_average"].mean(),
             "nota_bruta": sub["vote_average"].where(sub["evaluado"], 0).mean(),
             "bajo_5_pct": 100 * (ev["vote_average"] < 5.0).mean(),
             "depurar": int((sub["evaluado"] & (sub["vote_average"] < UMBRAL_DEPURAR)).sum()),
-            "semaforo": semaforo(acierto, pop),
+            "semaforo": semaforo(acierto, pop_med, corte),
         })
     return pd.DataFrame(filas)
+
+
+def _acierto(sub: pd.DataFrame) -> float:
+    return 100 * (sub["evaluado"] & (sub["vote_average"] >= UMBRAL_ACIERTO)).mean()
+
+
+def impacto_acciones(df: pd.DataFrame, corte: float) -> pd.DataFrame:
+    """Acción, dato que la respalda y efecto calculado sobre el catálogo.
+
+    El efecto es una simulación sobre los datos (qué pasa con el catálogo si se aplica la regla).
+    El efecto en la audiencia no se puede medir con esta base y queda como hipótesis.
+    """
+    q = cuadrante(df, corte)
+    ev = df[df["evaluado"]]
+    es = lambda g: df["generos"].apply(lambda gs: g in gs)
+    drama = df[es("Drama")]
+    drama_dep = drama["evaluado"] & (drama["vote_average"] < UMBRAL_DEPURAR)
+    joyas, lideres = df[q == "joya"], df[q == "lider"]
+    th = df[es("Thriller") | es("Horror")]
+    prior = df[(df["type"] == "TV Show") & (es("Sci-Fi & Fantasy") | es("Action & Adventure")) | es("Animation") | es("Family")]
+    filas = [
+        ("Depurar títulos bajo 5,5★",
+         f"{int((q == 'depurar').sum()):,} títulos evaluados bajo 5,5★ ({100*(q == 'depurar').sum()/len(ev):.1f}% de los evaluados)",
+         f"Nota media evaluada {ev.vote_average.mean():.2f}★ → {ev[ev.vote_average >= UMBRAL_DEPURAR].vote_average.mean():.2f}★; "
+         f"acierto {_acierto(df):.1f}% → {_acierto(df[q != 'depurar']):.1f}%"),
+        ("Destacar joyas ocultas en portada",
+         f"{len(joyas):,} títulos ≥7,5★ (nota media {joyas.vote_average.mean():.2f}★) con popularidad mediana {joyas.popularity.median():.1f}, "
+         f"vs {lideres.popularity.median():.1f} de los líderes",
+         "Hipótesis: más reproducciones de títulos bien calificados. Medir clics y reproducciones del carrusel."),
+        ("Depurar Drama bajo 5,5★ (sin recorte general)",
+         f"Acierto Drama {_acierto(drama):.1f}% vs {_acierto(df):.1f}% del catálogo; {int(drama_dep.sum()):,} títulos bajo 5,5★",
+         f"Acierto Drama {_acierto(drama):.1f}% → {_acierto(drama[~drama_dep]):.1f}%"),
+        ("Priorizar Series TV Sci-Fi / Action & Adventure, Animation y Family",
+         f"Acierto del grupo {_acierto(prior):.1f}% vs {_acierto(df):.1f}% del catálogo",
+         "Hipótesis: más títulos bien calificados por licencia. Medir acierto de las nuevas adquisiciones."),
+        ("Reducir licencias nuevas de Thriller y Horror",
+         f"Acierto Thriller {_acierto(df[es('Thriller')]):.1f}% y Horror {_acierto(df[es('Horror')]):.1f}%",
+         "Hipótesis: menos inventario de bajo retorno. Medir acierto y popularidad de lo que se renueve."),
+    ]
+    return pd.DataFrame(filas, columns=["accion", "dato_que_la_respalda", "impacto"])
 
 
 def exportar_dashboard(df: pd.DataFrame, destino: Path = DASHBOARD_DATA / "catalogo.js") -> Path:

@@ -4,32 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>StreamView Analytics — Estrategia y Curaduría de Contenidos</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        canvas: '#0B0D12',
-                        surface: '#131720',
-                        surfaceHover: '#1A202C',
-                        borderSubtle: '#222938',
-                        brandRed: '#E50914',
-                        emeraldAccent: '#10B981',
-                        cyanAccent: '#06B6D4',
-                        amberAccent: '#F59E0B',
-                        violetAccent: '#8B5CF6'
-                    }
-                }
-            }
-        }
-    </script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <!-- Librerías locales: el dashboard funciona sin conexión a internet -->
+    <link rel="stylesheet" href="vendor/tailwind.css">
+    <script src="vendor/chart.umd.js"></script>
+    <script src="vendor/hammer.min.js"></script>
+    <script src="vendor/chartjs-plugin-zoom.min.js"></script>
+    <script src="vendor/papaparse.min.js"></script>
+    <script src="vendor/lucide.min.js"></script>
     <!-- Catálogo limpio generado por notebooks/01_limpieza.ipynb -->
     <script src="data/catalogo.js"></script>
     <style>
@@ -168,7 +149,7 @@
                     <div>
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-semibold text-slate-400">Popularidad Series vs. Películas</span>
-                            <button onclick="openInfoPopover(event, 'Cómo se calcula', 'Popularidad media de las Series TV dividida por la de las Películas, sobre los títulos filtrados.')" class="text-slate-400 hover:text-white p-1 rounded-md hover:bg-surfaceHover">
+                            <button onclick="openInfoPopover(event, 'Cómo se calcula', 'Popularidad mediana de las Series TV dividida por la de las Películas, sobre los títulos filtrados. Se usa la mediana porque pocos títulos muy populares inflan la media.')" class="text-slate-400 hover:text-white p-1 rounded-md hover:bg-surfaceHover">
                                 <i data-lucide="info" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
@@ -241,6 +222,28 @@
                 </div>
             </div>
 
+            <!-- Acciones: qué hacer, qué dato lo respalda y qué impacto se espera -->
+            <section class="bg-surface rounded-2xl border border-borderSubtle p-5">
+                <div class="flex flex-wrap items-end justify-between gap-2 mb-3">
+                    <div>
+                        <h3 id="actTitle" class="text-sm font-bold text-white">Cinco acciones respaldadas por datos</h3>
+                        <p class="text-[11px] text-slate-400">Cada cifra se recalcula con los filtros. <span class="text-emeraldAccent font-semibold">■ Calculado</span>: efecto simulado sobre el catálogo. <span class="text-amberAccent font-semibold">◆ Hipótesis</span>: efecto en la audiencia, aún no medido (la base no tiene reproducciones).</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-xs text-left">
+                        <thead class="text-[10px] uppercase tracking-wider text-slate-400 border-b border-borderSubtle">
+                            <tr>
+                                <th class="py-2 pr-3 w-[24%]">Acción</th>
+                                <th class="py-2 pr-3 w-[38%]">Dato que la respalda</th>
+                                <th class="py-2 w-[38%]">Impacto esperado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="actionsBody" class="divide-y divide-borderSubtle/70 text-slate-300"></tbody>
+                    </table>
+                </div>
+            </section>
+
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <!-- Evolución anual: una métrica a la vez, un solo eje -->
                 <div class="lg:col-span-8 bg-surface p-5 rounded-2xl border border-borderSubtle flex flex-col justify-between">
@@ -248,7 +251,7 @@
                         <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
                             <div>
                                 <h3 id="timelineTitle" class="text-sm font-bold text-white">Popularidad mediana por año de estreno</h3>
-                                <p class="text-[11px] text-slate-400">Una métrica por vez, con su propio eje</p>
+                                <p id="timelineSub" class="text-[11px] text-slate-400">Una métrica por vez, con su propio eje</p>
                             </div>
                             <div class="flex items-center gap-1 bg-canvas p-1 rounded-lg border border-borderSubtle text-[11px]">
                                 <button id="tl-pop" onclick="setTimelineMetric('pop')" class="tl-btn px-2.5 py-1 rounded-md font-semibold bg-cyanAccent/20 text-cyanAccent">Popularidad</button>
@@ -269,7 +272,7 @@
                 <div class="lg:col-span-4 bg-surface p-5 rounded-2xl border border-borderSubtle flex flex-col justify-between">
                     <div class="flex items-start justify-between mb-2">
                         <div>
-                            <h3 class="text-sm font-bold text-white">Volumen vs. popularidad por formato</h3>
+                            <h3 id="formatTitle" class="text-sm font-bold text-white">Volumen vs. popularidad por formato</h3>
                             <p id="formatSubtitle" class="text-[11px] text-slate-400"></p>
                         </div>
                         <button onclick="openInfoPopover(event, 'Cómo se calcula', '% de volumen = títulos de cada formato sobre el total filtrado. % de popularidad = suma de popularidad de cada formato sobre la suma total. Responde a todos los filtros.')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-surfaceHover">
@@ -296,7 +299,7 @@
                     <div>
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold uppercase tracking-wider text-brandRed">▼ Bajo retorno · Thriller y Horror</span>
-                            <button onclick="openInfoPopover(event, '¿Qué significa «Bajo retorno»?', 'Acierto bajo 20% y popularidad media bajo 30.')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-surfaceHover">
+                            <button onclick="openInfoPopover(event, '¿Qué significa «Bajo retorno»?', 'Acierto bajo 20% y popularidad mediana bajo la mediana del catálogo.')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-surfaceHover">
                                 <i data-lucide="info" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
@@ -356,7 +359,7 @@
                     <div>
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold uppercase tracking-wider text-emeraldAccent">▲ Alto rendimiento · Líderes</span>
-                            <button onclick="openInfoPopover(event, '¿Qué significa «Alto rendimiento»?', 'Acierto ≥ 42% o popularidad media ≥ 45; ambos umbrales están sobre el promedio del catálogo.')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-surfaceHover">
+                            <button onclick="openInfoPopover(event, '¿Qué significa «Alto rendimiento»?', 'Acierto ≥ 42% (6 pp sobre el catálogo) y popularidad mediana sobre la mediana del catálogo.')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-surfaceHover">
                                 <i data-lucide="info" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
@@ -394,10 +397,10 @@
                 <div class="bg-surface p-5 rounded-2xl border border-borderSubtle">
                     <div class="flex items-start justify-between gap-2 mb-3">
                         <div>
-                            <h3 class="text-sm font-bold text-white">Tasa de acierto (≥7,0★) por categoría</h3>
-                            <p class="text-[11px] text-slate-400">% de títulos bien calificados sobre el total del segmento</p>
+                            <h3 id="hitTitle" class="text-sm font-bold text-white">Tasa de acierto (≥7,0★) por categoría</h3>
+                            <p class="text-[11px] text-slate-400">% de títulos con nota ≥7,0★ sobre el total del segmento (n entre paréntesis)</p>
                         </div>
-                        <button onclick="openInfoPopover(event, 'Regla del semáforo', '▲ Alto: acierto ≥ 42% o popularidad ≥ 45.\n▼ Bajo: acierto < 20% y popularidad < 30.\n● Medio: el resto.\nSolo mide rendimiento, no tamaño del segmento.')" class="px-2.5 py-1 rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-[11px] text-cyanAccent flex items-center gap-1 flex-shrink-0">
+                        <button onclick="openInfoPopover(event, 'Regla del semáforo', '▲ Alto: acierto ≥ 42% (6 pp sobre el catálogo) y popularidad mediana ≥ mediana del catálogo.\n▼ Bajo: acierto < 20% y popularidad mediana bajo la mediana del catálogo.\n● Medio: el resto.\nSe usa la mediana porque la popularidad es asimétrica. Solo mide rendimiento, no tamaño.')" class="px-2.5 py-1 rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-[11px] text-cyanAccent flex items-center gap-1 flex-shrink-0">
                             <i data-lucide="palette" class="w-3.5 h-3.5"></i>
                             <span>Regla</span>
                         </button>
@@ -410,10 +413,10 @@
                 <div class="bg-surface p-5 rounded-2xl border border-borderSubtle">
                     <div class="flex items-start justify-between gap-2 mb-3">
                         <div>
-                            <h3 class="text-sm font-bold text-white">Popularidad media por categoría</h3>
-                            <p class="text-[11px] text-slate-400">Alcance promedio de cada segmento</p>
+                            <h3 id="popTitle" class="text-sm font-bold text-white">Popularidad mediana por categoría</h3>
+                            <p class="text-[11px] text-slate-400">Mediana de popularidad por segmento; la línea punteada es la mediana del catálogo</p>
                         </div>
-                        <button onclick="openInfoPopover(event, 'Regla del semáforo', '▲ Alto: acierto ≥ 42% o popularidad ≥ 45.\n▼ Bajo: acierto < 20% y popularidad < 30.\n● Medio: el resto.\nSolo mide rendimiento, no tamaño del segmento.')" class="px-2.5 py-1 rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-[11px] text-cyanAccent flex items-center gap-1 flex-shrink-0">
+                        <button onclick="openInfoPopover(event, 'Regla del semáforo', '▲ Alto: acierto ≥ 42% (6 pp sobre el catálogo) y popularidad mediana ≥ mediana del catálogo.\n▼ Bajo: acierto < 20% y popularidad mediana bajo la mediana del catálogo.\n● Medio: el resto.\nSe usa la mediana porque la popularidad es asimétrica. Solo mide rendimiento, no tamaño.')" class="px-2.5 py-1 rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-[11px] text-cyanAccent flex items-center gap-1 flex-shrink-0">
                             <i data-lucide="palette" class="w-3.5 h-3.5"></i>
                             <span>Regla</span>
                         </button>
@@ -522,8 +525,8 @@
                 <div class="lg:col-span-7 bg-surface p-5 rounded-2xl border border-borderSubtle">
                     <div class="flex items-center justify-between mb-3">
                         <div>
-                            <h3 class="text-sm font-bold text-white">Calificación promedio: evaluados vs. total bruto</h3>
-                            <p class="text-[11px] text-slate-400">Efecto de los títulos sin votos por categoría (escala completa 0–10)</p>
+                            <h3 id="qualTitle" class="text-sm font-bold text-white">Calificación promedio: evaluados vs. total bruto</h3>
+                            <p class="text-[11px] text-slate-400">Nota media con y sin los títulos sin votos (escala completa 0–10)</p>
                         </div>
                         <button onclick="openInfoPopover(event, 'Cómo leer este gráfico', 'Verde: nota entre títulos con votos. Gris: incluye títulos sin votos como 0★.')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-surfaceHover">
                             <i data-lucide="info" class="w-4 h-4"></i>
@@ -537,7 +540,7 @@
                 <div class="lg:col-span-5 bg-surface p-5 rounded-2xl border border-borderSubtle">
                     <div class="flex items-center justify-between mb-3">
                         <div>
-                            <h3 class="text-sm font-bold text-white">Idiomas de origen (top 8)</h3>
+                            <h3 id="langTitle" class="text-sm font-bold text-white">Idiomas de origen (top 8)</h3>
                             <p id="langSubtitle" class="text-[11px] text-slate-400"></p>
                         </div>
                         <button onclick="openInfoPopover(event, 'Por qué barras', 'Las barras ordenadas permiten comparar idiomas con proporciones parecidas (ZH, JA, KO) mejor que los ángulos de una dona.')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-surfaceHover">
@@ -618,8 +621,8 @@
                 <div class="lg:col-span-8 bg-surface p-5 rounded-2xl border border-borderSubtle">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <div>
-                            <h3 class="text-sm font-bold text-white">Matriz de curaduría: calidad percibida vs. popularidad</h3>
-                            <p class="text-[11px] text-slate-400">Rueda para acercar, arrastrar para moverse, clic en un punto para abrir su ficha</p>
+                            <h3 id="scatterTitle" class="text-sm font-bold text-white">Matriz de curaduría: calidad percibida vs. popularidad</h3>
+                            <p class="text-[11px] text-slate-400"><span id="scatterN"></span> Rueda para acercar, arrastrar para moverse, clic en un punto para abrir su ficha</p>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <button onclick="zoomScatter(1.25)" title="Acercar" class="p-1.5 rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-slate-300 hover:text-white transition-colors">
@@ -876,9 +879,10 @@
         }
 
         // ---------- Clasificación ----------
-        function tierOf(hit, pop) {
-            if (hit >= 42.0 || pop >= 45.0) return TIERS.alto;
-            if (hit < 20.0 && pop < 30.0) return TIERS.bajo;
+        // Semáforo: acierto + popularidad mediana frente a la mediana del catálogo completo
+        function tierOf(hit, popMed) {
+            if (hit >= 42.0 && popMed >= POP_CUTOFF) return TIERS.alto;
+            if (hit < 20.0 && popMed < POP_CUTOFF) return TIERS.bajo;
             return TIERS.medio;
         }
 
@@ -898,16 +902,17 @@
             const weight = sub.reduce((a, d) => a + 1 / (d.gl.length || 1), 0);
             const hit = sub.length ? 100 * sub.filter(isHit).length / sub.length : 0;
             const pop = mean(sub.map(d => d.popularity));
+            const popMed = median(sub.map(d => d.popularity));
             return {
                 key: seg.key, label: seg.label, n: sub.length,
                 presence: 100 * sub.length / n,
                 weight: 100 * weight / n,
-                hit, pop,
+                hit, pop, popMed,
                 ratVoted: mean(rated.map(d => d.rating)),
                 ratAll: mean(sub.map(d => isRated(d) ? d.rating : 0)),
                 low5: rated.length ? 100 * rated.filter(d => d.rating < 5.0).length / rated.length : 0,
                 depurar: rated.filter(d => d.rating < UMBRAL_DEPURAR).length,
-                tier: tierOf(hit, pop)
+                tier: tierOf(hit, popMed)
             };
         }
 
@@ -956,10 +961,10 @@
             const catHit = n ? 100 * data.filter(isHit).length / n : 0;
 
             // KPI 1: popularidad Series vs Películas
-            const tvPop = mean(tv.map(d => d.popularity));
-            const movPop = mean(mov.map(d => d.popularity));
+            const tvPop = median(tv.map(d => d.popularity));
+            const movPop = median(mov.map(d => d.popularity));
             setText('kpi-exec-mult', (tvPop > 0 && movPop > 0) ? nf(tvPop / movPop) + '×' : 'N/A');
-            setText('kpi-exec-mult-sub', `${nf(tvPop)} vs ${nf(movPop)} de popularidad media`);
+            setText('kpi-exec-mult-sub', `${nf(tvPop)} vs ${nf(movPop)} de popularidad mediana (n = ${nInt(tv.length)} / ${nInt(mov.length)})`);
 
             // KPI 2: acierto Sci-Fi TV vs Horror
             setText('kpi-exec-hit-top', S.scifi.n ? pct(S.scifi.hit) : 'N/A');
@@ -1001,11 +1006,51 @@
             setText('q-fam', S.family.n ? nf(S.family.ratVoted, 2) + '★' : 'N/A');
             setText('q-fam-sub', S.family.n ? `vs ${nf(S.family.ratAll, 2)}★ bruto` : '');
 
+            renderActions(data, S, counts, catHit);
             updateTimeline();
             updateFormatChart(n, tv, mov);
             updateSegmentCharts(segs.filter(s => s.n > 0));
             updateLanguageChart(n);
             updateScatter();
+        }
+
+        // Acción → dato que la respalda → impacto (calculado sobre el catálogo o hipótesis a medir)
+        function renderActions(data, S, counts, catHit) {
+            const rated = data.filter(isRated);
+            const keep = rated.filter(d => d.rating >= UMBRAL_DEPURAR);
+            const hitOf = arr => arr.length ? 100 * arr.filter(isHit).length / arr.length : 0;
+            const notDep = data.filter(d => getQuadrantCode(d) !== 'review');
+            const drama = data.filter(SEG_BY_KEY.drama.fn);
+            const dramaKeep = drama.filter(d => !(isRated(d) && d.rating < UMBRAL_DEPURAR));
+            const gems = data.filter(d => getQuadrantCode(d) === 'gem');
+            const stars = data.filter(d => getQuadrantCode(d) === 'star');
+            const prior = data.filter(d => ['scifi', 'actiontv', 'animation', 'family'].some(k => SEG_BY_KEY[k].fn(d)));
+            const ref = data.length === fullDataset.length ? 'del catálogo' : 'del filtro actual';
+            const calc = t => `<span class="text-emeraldAccent font-semibold">■ Calculado:</span> ${t}`;
+            const hyp = t => `<span class="text-amberAccent font-semibold">◆ Hipótesis:</span> ${t}`;
+            const rows = [];
+            if (counts.review) rows.push(['✕ Depurar títulos bajo 5,5★',
+                `${nInt(counts.review)} títulos evaluados bajo 5,5★ (${pct(100 * counts.review / (rated.length || 1))} de los evaluados).`,
+                calc(`nota media evaluada ${nf(mean(rated.map(d => d.rating)), 2)}★ → ${nf(mean(keep.map(d => d.rating)), 2)}★; acierto ${pct(catHit)} → ${pct(hitOf(notDep))}.`)]);
+            if (gems.length) rows.push(['✦ Destacar joyas ocultas en portada',
+                `${nInt(gems.length)} títulos ≥7,5★ (media ${nf(mean(gems.map(d => d.rating)), 2)}★) con popularidad mediana ${nf(median(gems.map(d => d.popularity)))}${stars.length ? `, frente a ${nf(median(stars.map(d => d.popularity)))} de los líderes` : ''}.`,
+                hyp('más reproducciones de títulos bien calificados. Se mide con clics y reproducciones del carrusel.')]);
+            if (drama.length) rows.push(['● Depurar Drama bajo 5,5★, sin recorte general',
+                `Acierto de Drama ${pct(S.drama.hit)} vs ${pct(catHit)} ${ref}; ${nInt(S.drama.depurar)} títulos de Drama bajo 5,5★.`,
+                calc(`acierto de Drama ${pct(S.drama.hit)} → ${pct(hitOf(dramaKeep))} sin recortar sus títulos bien evaluados.`)]);
+            if (prior.length) rows.push(['▲ Priorizar Series TV Sci-Fi y Action, Animation y Family',
+                `Acierto del grupo ${pct(hitOf(prior))} vs ${pct(catHit)} ${ref} (n = ${nInt(prior.length)}).`,
+                hyp('más títulos bien calificados por licencia. Se mide con el acierto de las nuevas adquisiciones.')]);
+            if (S.thriller.n || S.horror.n) rows.push(['▼ Reducir licencias nuevas de Thriller y Horror',
+                `Acierto Thriller ${pct(S.thriller.hit)} (n = ${nInt(S.thriller.n)}) y Horror ${pct(S.horror.hit)} (n = ${nInt(S.horror.n)}).`,
+                hyp('menos inventario de bajo retorno. Se mide con el acierto y la popularidad de lo que se renueve.')]);
+            setText('actTitle', rows.length ? `${rows.length === 5 ? 'Cinco' : rows.length} acciones respaldadas por datos` : 'Sin acciones aplicables al filtro actual');
+            document.getElementById('actionsBody').innerHTML = rows.map(r => `
+                <tr>
+                    <td class="py-2.5 pr-3 font-semibold text-white align-top">${r[0]}</td>
+                    <td class="py-2.5 pr-3 align-top">${r[1]}</td>
+                    <td class="py-2.5 align-top">${r[2]}</td>
+                </tr>`).join('');
         }
 
         function updateFormatChart(n, tv, mov) {
@@ -1016,7 +1061,10 @@
             charts.execFormat.data.datasets[0].data = vol.map(v => +v.toFixed(1));
             charts.execFormat.data.datasets[1].data = popShare.map(v => +v.toFixed(1));
             charts.execFormat.update();
-            setText('formatSubtitle', n ? `Series TV: ${pct(vol[0])} de los títulos y ${pct(popShare[0])} de la popularidad acumulada` : 'Sin títulos en el filtro actual');
+            setText('formatTitle', tv.length && mov.length
+                ? (popShare[0] >= vol[0] ? `Series TV concentran ${pct(popShare[0], 0)} de la popularidad con ${pct(vol[0], 0)} de los títulos` : `Películas concentran ${pct(popShare[1], 0)} de la popularidad con ${pct(vol[1], 0)} de los títulos`)
+                : 'Volumen vs. popularidad por formato');
+            setText('formatSubtitle', n ? `n = ${nInt(tv.length)} series y ${nInt(mov.length)} películas. El 50/50 de volumen viene del diseño de la muestra.` : 'Sin títulos en el filtro actual');
         }
 
         function setTimelineMetric(m) {
@@ -1056,6 +1104,16 @@
             }
             c.update();
 
+            const vals = c.data.datasets[0].data;
+            const valid = years.map((y, i) => [y, vals[i]]).filter(p => p[1] != null && byYear[p[0]].n);
+            if (valid.length) {
+                const top = valid.reduce((a, b) => b[1] > a[1] ? b : a);
+                const low = valid.reduce((a, b) => b[1] < a[1] ? b : a);
+                setText('timelineTitle', timelineMetric === 'pop'
+                    ? `La popularidad mediana llega a su máximo en ${top[0]} (${nf(top[1])})`
+                    : `La calificación media se mueve entre ${nf(low[1], 2)}★ (${low[0]}) y ${nf(top[1], 2)}★ (${top[0]})`);
+            }
+            setText('timelineSub', `${timelineMetric === 'pop' ? 'Mediana de popularidad' : 'Media de títulos evaluados'} por año · n = ${nInt(currentFilteredData.length)} títulos`);
             const last = years[years.length - 1];
             const note = last && byYear[last].n
                 ? `Se usa la mediana porque pocos títulos muy populares distorsionan la media. ${last}: ${pct(100 * byYear[last].unrated / byYear[last].n)} de los títulos aún no tiene votos, por lo que sus cifras son preliminares.`
@@ -1071,17 +1129,28 @@
             charts.portfolioHit.$tiers = byHit.map(s => s.tier.label);
             charts.portfolioHit.update();
 
-            const byPop = [...segs].sort((a, b) => b.pop - a.pop);
+            const byPop = [...segs].sort((a, b) => b.popMed - a.popMed);
             charts.portfolioPop.data.labels = byPop.map(s => `${s.tier.icon} ${s.label}`);
-            charts.portfolioPop.data.datasets[0].data = byPop.map(s => +s.pop.toFixed(1));
+            charts.portfolioPop.data.datasets[0].data = byPop.map(s => +s.popMed.toFixed(1));
             charts.portfolioPop.data.datasets[0].backgroundColor = byPop.map(s => s.tier.color);
             charts.portfolioPop.$tiers = byPop.map(s => s.tier.label);
+            charts.portfolioPop.$med = byPop.map(s => s.pop);
+            charts.portfolioPop.$n = byPop.map(s => s.n);
             charts.portfolioPop.update();
 
             charts.qualityCompare.data.labels = byHit.map(s => s.label);
             charts.qualityCompare.data.datasets[0].data = byHit.map(s => +s.ratVoted.toFixed(2));
             charts.qualityCompare.data.datasets[1].data = byHit.map(s => +s.ratAll.toFixed(2));
             charts.qualityCompare.update();
+
+            if (byHit.length) {
+                const b = byHit[0], w = byHit[byHit.length - 1];
+                setText('hitTitle', byHit.length > 1 ? `${b.label} acierta ${pct(b.hit, 0)}; ${w.label} solo ${pct(w.hit, 0)}` : `${b.label}: acierto ${pct(b.hit, 0)}`);
+                const p1 = byPop[0], p2 = byPop[byPop.length - 1];
+                setText('popTitle', byPop.length > 1 ? `${p1.label} lidera en popularidad mediana (${nf(p1.popMed)}); ${p2.label} queda último (${nf(p2.popMed)})` : `${p1.label}: popularidad mediana ${nf(p1.popMed)}`);
+                const gap = [...byHit].sort((a, b) => (b.ratVoted - b.ratAll) - (a.ratVoted - a.ratAll))[0];
+                setText('qualTitle', `Los títulos sin votos bajan la nota de ${gap.label} en ${nf(gap.ratVoted - gap.ratAll, 2)}★`);
+            }
         }
 
         function updateLanguageChart(n) {
@@ -1092,6 +1161,7 @@
             charts.langDist.data.datasets[0].data = top.map(l => +(100 * lMap[l] / (n || 1)).toFixed(1));
             charts.langDist.$counts = top.map(l => lMap[l]);
             charts.langDist.update();
+            setText('langTitle', top.length > 1 ? `${top[0]} domina con ${pct(100 * lMap[top[0]] / n)}; le siguen ${top.slice(1, 4).join(', ')}` : 'Idiomas de origen (top 8)');
             setText('langSubtitle', top.length ? `% de los títulos filtrados · ${top[0]} ${pct(100 * lMap[top[0]] / n)}` : 'Sin títulos en el filtro actual');
         }
 
@@ -1109,6 +1179,9 @@
             ds.pointStyle = pts.map(p => p.q.style);
             ds.pointRadius = pts.map(p => p.q.radius);
             charts.curationScatter.update();
+            const g = rated.filter(d => getQuadrantCode(d) === 'gem').length;
+            setText('scatterTitle', g ? `${nInt(g)} títulos ≥7,5★ están bajo la mediana de popularidad: son la oportunidad de portada` : 'Matriz de curaduría: calidad percibida vs. popularidad');
+            setText('scatterN', `Muestra de ${nInt(pts.length)} de ${nInt(rated.length)} títulos evaluados.`);
         }
 
         // ---------- Listas y tabla ----------
@@ -1240,10 +1313,13 @@
             // 4. Popularidad por categoría
             charts.portfolioPop = new Chart(document.getElementById('chartPortfolioPop'), {
                 type: 'bar',
-                data: { labels: [], datasets: [{ label: 'Popularidad media', data: [], backgroundColor: [], borderRadius: 6, barThickness: 15 }] },
+                data: { labels: [], datasets: [{ label: 'Popularidad mediana', data: [], backgroundColor: [], borderRadius: 6, barThickness: 15 }] },
+                plugins: [{ id: 'cutLine', afterDatasetsDraw(c) { const x = c.scales.x.getPixelForValue(POP_CUTOFF), { top, bottom } = c.chartArea, k = c.ctx; k.save(); k.strokeStyle = 'rgba(226,232,240,0.5)'; k.setLineDash([4, 4]); k.beginPath(); k.moveTo(x, top); k.lineTo(x, bottom); k.stroke(); k.restore(); } }],
                 options: {
                     indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-                    plugins: { legend: { display: false }, tooltip: tierTooltip('portfolioPop') },
+                    plugins: { legend: { display: false }, tooltip: { callbacks: {
+                        afterLabel: ctx => [charts.portfolioPop.$tiers?.[ctx.dataIndex] || '', `Media: ${nf(charts.portfolioPop.$med?.[ctx.dataIndex] ?? 0)} · n = ${nInt(charts.portfolioPop.$n?.[ctx.dataIndex] ?? 0)}`]
+                    } } },
                     scales: { x: { min: 0, grid }, y: { grid: { display: false } } }
                 }
             });
