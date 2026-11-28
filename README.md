@@ -17,6 +17,7 @@ src/
   streamview.py         reglas de limpieza, segmentos y clasificación (fuente única)
   infografia.py         genera la infografía con cifras calculadas
   graficos_eda.py       genera los gráficos del análisis exploratorio del informe
+  mockup_catalogo.py    genera el mockup de la portada antes y después de las acciones
 dashboard/
   index.html            dashboard interactivo (funciona sin internet)
   data/catalogo.js      catálogo limpio que lee el dashboard, generado por el notebook 01
@@ -36,9 +37,17 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/01_limpieza.ipynb
 jupyter nbconvert --to notebook --execute --inplace notebooks/02_metricas.ipynb
 python src/graficos_eda.py
 python src/infografia.py
+python src/mockup_catalogo.py
 ```
 
 Luego abrir `dashboard/index.html` en el navegador. No necesita servidor ni internet: las librerías están en `dashboard/vendor/` y los datos en `dashboard/data/catalogo.js`. Si el equipo de la presentación falla, las capturas de `images/` muestran las cuatro vistas. También acepta cargar los CSV a mano con el botón **Cargar CSVs**; se aplican las mismas reglas de limpieza.
+
+## Mockup de la portada
+
+`docs/entregables/mockup_catalogo.html` muestra la portada de StreamView antes y después de aplicar las acciones, con 1 banner, un carrusel líder de 4 y una fila de contenido popular de 8. Las capturas están en `docs/entregables/mockup_catalogo/` (antes, después, comparación 16:9 y tabla de distribución). Las portadas son de The Movie Database (TMDB), uso académico: el `show_id` del CSV es el id de TMDB y las rutas de cada imagen están en `src/portadas_tmdb.json`; las copias locales están en `docs/entregables/mockup_catalogo/portadas/`.
+
+- **Antes:** los 13 espacios por popularidad, sin filtro de nota ni de votos.
+- **Después:** sin títulos bajo 5,5★ y solo títulos con 100 votos o más. Banner y carrusel con el líder (≥ 7,5★) más popular de cada segmento ▲. Contenido popular con títulos ≥ 7,0★ y cupos según el peso en inventario de los segmentos que no son ▼ (Drama 3, Comedia 2, Animación, Crimen y Family 1).
 
 ## Datos y reglas
 
