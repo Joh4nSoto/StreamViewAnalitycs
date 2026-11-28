@@ -95,3 +95,7 @@ Las cifras de informe, presentación, infografía y dashboard salen de `src/stre
 - **Muestra diseñada:** 1.000 películas y 1.000 series por año, así que el 50/50 entre formatos y el volumen anual no representan el catálogo real.
 - **Multi-género:** un título cuenta en cada género que tiene, por eso la presencia no suma 100%.
 - **Idioma:** el 43,7% de los títulos está en inglés, lo que limita las conclusiones por región.
+
+## Uso de herramientas de IA
+
+Se usó Claude como herramienta colaborativa para escribir parte del código. El análisis, la interpretación de los datos y las conclusiones fueron realizados por los autores.
