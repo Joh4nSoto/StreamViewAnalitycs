@@ -23,6 +23,8 @@ import streamview as sv  # noqa: E402
 
 DESTINO = sv.RAIZ / "docs" / "entregables" / "mockup_catalogo.html"
 PLANTILLA = Path(__file__).resolve().parent / "mockup_catalogo_plantilla.html"
+# Portadas: show_id del CSV = id de TMDB. Rutas de póster y fondo tomadas de themoviedb.org.
+PORTADAS = json.loads((Path(__file__).resolve().parent / "portadas_tmdb.json").read_text(encoding="utf-8"))
 N_CARRUSEL = 4
 N_POPULAR = 8
 MIN_VOTOS = 100
@@ -68,6 +70,8 @@ def tono(generos: list[str]) -> str:
 def tarjeta(r, seg: str | None = None, criterio: str = "") -> dict:
     return {
         "t": r.title,
+        "id": str(r.show_id),
+        "img": PORTADAS.get(str(r.show_id)),
         "tipo": "Serie" if r.type == "TV Show" else "Película",
         "anio": int(r.release_year),
         "nota": n(r.vote_average, 1) if r.evaluado else None,

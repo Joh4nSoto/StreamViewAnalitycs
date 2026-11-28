@@ -39,6 +39,14 @@
   .hero .arte::after { content: ""; position: absolute; inset: 0;
       background: linear-gradient(90deg, rgba(11,13,18,.96) 0%, rgba(11,13,18,.7) 38%, rgba(11,13,18,0) 70%),
                   linear-gradient(0deg, var(--bg) 0%, rgba(11,13,18,0) 45%); }
+  .card .img, .hero .img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hero .img { left: auto; width: 74%; object-position: center 25%; }
+  .card.con-img::before, .hero .arte.con-img .circ { display: none; }
+  .card.con-img.poster::after { background: linear-gradient(0deg, rgba(0,0,0,.35), rgba(0,0,0,0) 30%), linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,0) 22%); }
+  .card.con-img.poster .tt, .card.con-img.poster .sub { display: none; }
+  .card.con-img.grande::after { background: linear-gradient(0deg, rgba(0,0,0,.85), rgba(0,0,0,0) 70%), linear-gradient(180deg, rgba(0,0,0,.4), rgba(0,0,0,0) 30%); }
+  .card.dep.con-img::after { background: rgba(42,10,16,.35); border: 3px dashed var(--rose); border-radius: 8px; z-index: 1; }
+  .creditos { margin-left: auto; color: var(--dim); font-size: 11px; }
   .hero .circ { position: absolute; border-radius: 50%; opacity: .55; filter: blur(2px); }
   .hero-txt { position: relative; z-index: 2; max-width: 560px; }
   .kicker { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
@@ -112,6 +120,7 @@
   .duo .rotulo.antes { color: #CBD5E1; } .duo .rotulo.despues { color: #67E8F9; }
   .duo .marco { width: 896px; height: 576px; position: relative; }
   .duo .screen { transform: scale(.7); transform-origin: top left; position: absolute; top: 0; left: 0; box-shadow: none; }
+  .pie-lamina { font-size: 12px; color: var(--dim); margin-top: 14px; text-align: right; }
   .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 48px; }
   .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
   .kpi .et { font-size: 12.5px; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; }
@@ -179,10 +188,20 @@ const ARTE = {
   drama: ['#1E3A8A', '#6366F1', '#A5B4FC'], otro: ['#1E293B', '#64748B', '#CBD5E1'],
 };
 
+const IMG = 'mockup_catalogo/portadas/', TMDB = 'https://image.tmdb.org/t/p/';
+function falla(el) {  // local → TMDB → carátula de color
+  if (el.dataset.web && el.src !== el.dataset.web) { el.src = el.dataset.web; return; }
+  el.closest('.con-img').classList.remove('con-img'); el.remove();
+}
+function img(c, tipo) {
+  if (!c.img) return '';
+  const [archivo, ancho] = tipo === 'p' ? [c.img[0], 'w342'] : [c.img[1], tipo === 'h' ? 'w1280' : 'w780'];
+  return `<img class="img" alt="" src="${IMG}${tipo === 'p' ? 'p' : 'b'}_${c.id}.jpg" data-web="${TMDB}${ancho}/${archivo}" onerror="falla(this)">`;
+}
 function card(c, extra = '', rank = '') {
-  const cls = ['card', 't-' + c.tono, c.dep ? 'dep' : '', extra].join(' ');
+  const cls = ['card', 't-' + c.tono, c.dep ? 'dep' : '', extra, c.img ? 'con-img' : ''].join(' ');
   const nota = c.nota === null ? 'Sin votos' : (c.dep ? '✕ ' : '') + c.nota + '★';
-  return `<div class="${cls}"><span class="tipo">${c.tipo.toUpperCase()}</span><span class="nota">${nota}</span>
+  return `<div class="${cls}">${img(c, extra === 'poster' ? 'p' : 'b')}<span class="tipo">${c.tipo.toUpperCase()}</span><span class="nota">${nota}</span>
     ${rank ? `<span class="rank">${rank}</span>` : ''}<div class="tt">${esc(c.t)}</div><div class="sub">${c.anio} · ${esc(c.gen)}</div></div>`;
 }
 
@@ -200,7 +219,7 @@ function pantalla(v, clave) {
     <div class="nav"><div class="logo">${LOGO}<span>Stream<b>View</b></span></div>
       <div class="menu"><span>Inicio</span><span>Series</span><span>Películas</span><span>Mi lista</span></div>
       <div class="nav-der"><span class="estado ${clave}">${clave === 'antes' ? 'ANTES' : 'DESPUÉS'}</span><span class="lupa"></span><span class="avatar"></span></div></div>
-    <div class="hero"><div class="arte" style="background:linear-gradient(120deg, ${c1}, ${c2})">
+    <div class="hero"><div class="arte ${hh.img ? 'con-img' : ''}" style="background:linear-gradient(120deg, ${c1}, ${c2})">${img(hh, 'h')}
         <div class="circ" style="width:420px;height:420px;right:120px;top:-120px;background:${c3}"></div>
         <div class="circ" style="width:260px;height:260px;right:-40px;top:60px;background:${c2}"></div></div>
       <div class="hero-txt"><div class="kicker">${clave === 'antes' ? 'Banner · el título más popular' : 'Banner · líder del segmento ▲ de mayor acierto'}</div>
@@ -209,7 +228,7 @@ function pantalla(v, clave) {
         <div class="btns"><span class="btn play">Reproducir</span><span class="btn info">Más información</span></div></div></div>
     <div class="filas">${filas}</div>
     <div class="pie">${v_pie}</div>
-    <div class="regla"><b>${clave === 'antes' ? 'Antes:' : 'Después:'}</b> ${esc(v.regla)}</div>
+    <div class="regla"><b>${clave === 'antes' ? 'Antes:' : 'Después:'}</b> ${esc(v.regla)}<span class="creditos">Imágenes: TMDB</span></div>
   </div>`;
 }
 
@@ -228,7 +247,8 @@ document.getElementById('comparacion').innerHTML = `
     <div class="kpi"><div class="et">Acierto del catálogo <i>■ Calculado</i></div><div class="v"><s>${K.acierto[0]}%</s><em>→</em>${K.acierto[1]}%</div><div class="n">% de títulos con nota ≥ 7,0★</div></div>
     <div class="kpi"><div class="et">Acierto Drama <i>■ Calculado</i></div><div class="v"><s>${K.drama[0]}%</s><em>→</em>${K.drama[1]}%</div><div class="n">Se depura, no se recorta</div></div>
     <div class="kpi"><div class="et">Títulos bajo 5,5★ en portada <i>■ Calculado</i></div><div class="v"><s>${D.resumen.dep_antes}</s><em>→</em>0</div><div class="n">De 13 espacios destacados</div></div>
-  </div>`;
+  </div>
+  <p class="pie-lamina">Portadas: The Movie Database (TMDB), uso académico · Cifras: src/streamview.py</p>`;
 
 const R = D.resumen;
 const espacios = [['Banner', D.despues.banner]].concat(D.despues.carrusel.map((c, i) => ['Carrusel líder ' + (i + 1), c]),
