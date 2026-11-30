@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StreamView Analytics</title>
+<meta name="description" content="Análisis del catálogo de películas y series 2010–2025 y dashboard ejecutivo para la Gerencia de Contenido y Adquisiciones.">
+<style>
+  :root { --bg:#0b0f17; --card:#141a26; --borde:#232c3d; --texto:#e6e9ef; --suave:#9aa4b5; --acento:#e50914; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--texto); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:48px 16px 64px; }
+  h1 { font-size:2rem; margin:0 0 8px; }
+  h1 span { color:var(--acento); }
+  .bajada { color:var(--suave); margin:0 0 32px; max-width:680px; }
+  .destacado { display:block; background:var(--acento); color:#fff; text-decoration:none; border-radius:12px; padding:24px; margin-bottom:24px; }
+  .destacado strong { font-size:1.25rem; display:block; }
+  .grilla { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
+  .tarjeta { background:var(--card); border:1px solid var(--borde); border-radius:12px; padding:20px; color:var(--texto); text-decoration:none; }
+  .tarjeta:hover, .destacado:hover { filter:brightness(1.1); }
+  .tarjeta strong { display:block; margin-bottom:4px; }
+  .tarjeta small, .destacado small { color:inherit; opacity:.8; }
+  footer { margin-top:48px; color:var(--suave); font-size:.875rem; }
+  footer a { color:var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>StreamView <span>Analytics</span></h1>
+  <p class="bajada">Análisis del catálogo de películas y series 2010–2025 y dashboard ejecutivo para la Gerencia de Contenido y Adquisiciones.</p>
+
+  <a class="destacado" href="dashboard/">
+    <strong>Abrir el dashboard ejecutivo →</strong>
+    <small>Resumen ejecutivo, estrategia de portafolio, calidad e impacto, curaduría y promoción.</small>
+  </a>
+
+  <div class="grilla">
+    <a class="tarjeta" href="docs/entregables/mockup_catalogo.html">
+      <strong>Mockup del catálogo</strong>
+      <small>La portada antes y después de aplicar las acciones.</small>
+    </a>
+    <a class="tarjeta" href="docs/entregables/infografia.html">
+      <strong>Infografía</strong>
+      <small>Los hallazgos principales en una página.</small>
+    </a>
+    <a class="tarjeta" href="docs/entregables/informe_ejecutivo.pdf">
+      <strong>Informe ejecutivo (PDF)</strong>
+      <small>Metodología, análisis y recomendaciones.</small>
+    </a>
+    <a class="tarjeta" href="https://github.com/Joh4nSoto/StreamViewAnalitycs">
+      <strong>Código y notebooks</strong>
+      <small>Repositorio con la limpieza, métricas y scripts.</small>
+    </a>
+  </div>
+
+  <footer>Johan Soto Bobadilla y Fernanda Alcaíno · Evaluación 3, Visualización de Datos (sección 002D).</footer>
+</main>
+</body>
+</html>

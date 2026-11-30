@@ -2,6 +2,8 @@
 
 Análisis del catálogo de películas y series 2010–2025 y dashboard ejecutivo para la Gerencia de Contenido y Adquisiciones.
 
+**Ver en línea:** https://joh4nsoto.github.io/StreamViewAnalitycs/ (dashboard, mockup, infografía e informe).
+
 **Autores:** Johan Soto Bobadilla y Fernanda Alcaíno · Evaluación 3, Visualización de Datos (sección 002D).
 
 ## Estructura
